@@ -27,3 +27,5 @@
 `nb-profile-and-companion-local.zip`、`local-setup.example.json`、`browser-addon/`、`resource-integrity.json`。
 
 `resource-integrity.json` 是早期 profile / 浏览器扩展阶段的完整性清单，已按当前文件重新生成哈希，但不覆盖正式交付包。正式校验请用 `SHA256SUMS.txt` 与 `release-manifest.json`；安装器内部使用 `oi-setup/resources.lock.json` 核对 26 个本地资源。
+
+直接复制 `oi-setup/` 文件夹使用时，目录内的 `__pycache__/` 与 `.runtime/` 是本机运行产生的可再生缓存，可随时删除；两个 ZIP 均已排除它们，`config.json` 也不纳入版本控制以防凭据外泄。
