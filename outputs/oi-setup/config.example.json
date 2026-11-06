@@ -1,0 +1,25 @@
+{
+  "root": {"windows": "%LOCALAPPDATA%/OI-Setup", "linux": "~/.local/share/oi-setup"},
+  "profile": "profile.code-profile",
+  "resources_manifest": "resources.lock.json",
+  "linux": {"local_debs": "assets/linux/debs"},
+  "browser": {"windows": "edge", "linux": "firefox", "edge_executable": "", "companion_port": 27121},
+  "luogu": {
+    "username": "", "uid": "", "password": "", "totp_secret": "",
+    "login_url": "https://www.luogu.com.cn/auth/login",
+    "home_url": "https://www.luogu.com.cn/",
+    "allowed_origins": ["https://www.luogu.com.cn", "https://www.luogu.com"],
+    "timeout_seconds": 300,
+    "selectors": {}
+  },
+  "proxy": {
+    "local_yaml": "assets/proxy/config.yaml",
+    "subscription_url": "",
+    "flclash_data": "%APPDATA%/com.follow/clash",
+    "mixed_port": 17890,
+    "linux_controller_port": 19090,
+    "test_connectivity": true,
+    "test_url": "https://www.luogu.com.cn/",
+    "autostart": false
+  }
+}

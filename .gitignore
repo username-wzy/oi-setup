@@ -1,0 +1,36 @@
+# ---- 大型二进制交付包与本地资源 ----
+# 可由 prepare.py 依据 resources.lock.json 联网重建，不纳入版本控制
+outputs/oi-setup/assets/
+outputs/*.zip
+
+# ---- 运行与构建缓存 ----
+__pycache__/
+*.py[cod]
+outputs/oi-setup/.runtime/
+*.download
+*.rebuild
+
+# ---- 本机凭据、安装报告与控制目录（含私密信息，绝不提交） ----
+outputs/oi-setup/config.json
+outputs/oi-setup/control/
+outputs/oi-setup/setup-report.json
+outputs/oi-setup/path-before.json
+outputs/oi-setup/admin-plan.json
+outputs/oi-setup/linux-debs-plan.json
+outputs/oi-setup/shortcuts.json
+*.before-oi-*
+*.incomplete-*
+**/controller-secret.json
+assets/proxy/config.yaml
+assets/proxy/providers/
+
+# ---- 过程性工作目录（QA 隔离环境、上游源码副本、抓取的临时文件） ----
+work/
+
+# ---- 助手本地记忆（项目数据，非源码） ----
+.workbuddy/
+
+# ---- 历史阶段交付（保留在磁盘，仅作追溯） ----
+outputs/browser-addon/
+outputs/local-setup.example.json
+outputs/nb-profile-and-companion-local.zip
