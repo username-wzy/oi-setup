@@ -1,17 +1,17 @@
 {
-  "created_at_utc": "2026-11-06T12:48:28Z",
+  "created_at_utc": "2026-12-05T14:42:00Z",
   "assets": 26,
   "credentials_included": false,
   "files": [
     {
       "name": "oi-setup-offline.zip",
-      "bytes": 1796319043,
-      "sha256": "11b2843d30e831ba491414ca2505f1b0a1c5c323f8feec1651e9eec9ccb3800c"
+      "bytes": 1796319064,
+      "sha256": "4fc4462334902f09581fc54b69384ad54ffaf85d7ee590e6de174530ef3ddac2"
     },
     {
       "name": "oi-setup-scripts.zip",
-      "bytes": 93933,
-      "sha256": "9ef3040ff4695f850df631fd00b2d937fec08b7a23ee9da1c335709c49d9d929"
+      "bytes": 93954,
+      "sha256": "d003f591cf801d839385e1aa0f4aaba1aa788ae5983709553259101f61729ded"
     },
     {
       "name": "nb-clean-cpp23.code-profile",

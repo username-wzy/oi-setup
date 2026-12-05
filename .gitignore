@@ -29,8 +29,3 @@ work/
 
 # ---- 助手本地记忆（项目数据，非源码） ----
 .workbuddy/
-
-# ---- 历史阶段交付（保留在磁盘，仅作追溯） ----
-browser-addon/
-local-setup.example.json
-nb-profile-and-companion-local.zip

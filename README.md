@@ -1,31 +1,31 @@
-# 正式交付入口
+# OI Setup
 
-使用 oi-setup-offline.zip，解压后阅读 oi-setup/README.md；也可直接使用当前 oi-setup 文件夹。
+Windows Edge / NOI Linux 2.0 x64 的离线竞赛环境安装器。安装阶段不联网，只有洛谷登录、订阅刷新等明确动作才需要网络。
 
-## 快速开始
+## 下载
+
+- **完整离线包** `oi-setup-offline.zip`：含 26 个本地资源，Windows / NOI Linux 解压即装。
+- **轻量脚本包** `oi-setup-scripts.zip`：不含二进制资源，需先用系统 Python 3.8+ 执行 `python prepare.py --platform all` 联网补齐。
+- 全部发布文件见 [Releases](https://github.com/username-wzy/oi-setup/releases)。
+
+## 快速开始（完整离线包）
 
 1. 解压 `oi-setup-offline.zip` 到可写目录（建议预留 10 GB），进入 `oi-setup/`。
 2. 编辑 `config.json`，填写洛谷账号、密码、TOTP 原始密钥；把本地 Clash/Mihomo `config.yaml` 放到 `assets/proxy/`。也可用 `configure` 命令交互填写。
 3. Windows 双击 `install-windows.cmd`；NOI Linux 执行 `bash setup-noilinux.sh install`。
-4. 安装完成后使用桌面/应用菜单的 `VS Code OI`、`Luogu`、`OI Control` 等七个入口。命令、报告与恢复见 `oi-setup/README.md`，验证范围见 `oi-setup/QA.md`。
+4. 安装完成后使用桌面/应用菜单的 `VS Code OI`、`Luogu`、`OI Control` 等七个入口。
 
-## 正式交付文件
+命令、报告与恢复说明见 `oi-setup/README.md`，验证范围见 `oi-setup/QA.md`。
 
-- oi-setup-offline.zip：完整离线资源包，Windows Edge / NOI Linux。
-- oi-setup-scripts.zip：轻量脚本包，需自行联网准备资源。
-- oi-setup/README.md：安装、配置、PATH、代理控制、更新与恢复说明。
-- oi-setup/QA.md：已验证范围及实机限制。
-- nb-clean-cpp23.code-profile：可独立导入的最终精简 profile。
-- nb-clean-cpp23-changes.md：profile 修改记录。
-- SHA256SUMS.txt：交付文件摘要。
-- release-manifest.json：交付文件字节数与 SHA-256。
+## 仓库内容
 
-## 历史阶段文件（不参与正式安装）
+- `oi-setup/`：安装器源码与文档（`setup.py`、`prepare.py`、`lib/`、`resources.lock.json`）
+- `nb-clean-cpp23.code-profile`：可独立导入的精简 VS Code profile
+- `nb-clean-cpp23-changes.md`：profile 修改记录
+- `SHA256SUMS.txt` / `release-manifest.json`：发布文件的字节数与 SHA-256
 
-以下文件仅保留用于追溯，请勿用其中的脚本或清单安装：
+## 注意
 
-`nb-profile-and-companion-local.zip`、`local-setup.example.json`、`browser-addon/`、`resource-integrity.json`。
-
-`resource-integrity.json` 是早期 profile / 浏览器扩展阶段的完整性清单，已按当前文件重新生成哈希，但不覆盖正式交付包。正式校验请用 `SHA256SUMS.txt` 与 `release-manifest.json`；安装器内部使用 `oi-setup/resources.lock.json` 核对 26 个本地资源。
-
-直接复制 `oi-setup/` 文件夹使用时，目录内的 `__pycache__/` 与 `.runtime/` 是本机运行产生的可再生缓存，可随时删除；两个 ZIP 均已排除它们，`config.json` 也不纳入版本控制以防凭据外泄。
+- 本仓库不包含账号、密码、TOTP 密钥、代理订阅或节点配置；`config.json`、`assets/proxy/config.yaml` 均由 `.gitignore` 排除。
+- 直接使用 `oi-setup/` 目录时，`__pycache__/`、`.runtime/`、`assets/` 为本地可再生内容，可随时删除。
+- 第三方资源遵循各自上游许可。
