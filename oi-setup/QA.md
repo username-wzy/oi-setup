@@ -30,4 +30,4 @@
 
 ## 2026-11-06 维护复验
 
-修复了轻量脚本包在 Windows 上无法执行 `prepare`、Linux `code-open`／菜单不加载本地环境、`prepare` 每次重复下载 Firefox，以及交付目录中过期完整性清单的问题；`outputs/README.md` 已区分正式交付与历史阶段文件。本次复验重新核对 26 个本地资源的 SHA-256、两端 `check`、Python 与 PowerShell 语法、两个 ZIP 与源目录逐字节一致性及包内凭据为空。上文「尚待目标机实测」的范围不变。
+修复了轻量脚本包在 Windows 上无法执行 `prepare`、Linux `code-open`／菜单不加载本地环境、`prepare` 每次重复下载 Firefox，以及交付目录中过期完整性清单的问题；仓库根目录 `README.md` 已区分正式交付与历史阶段文件。本次复验重新核对 26 个本地资源的 SHA-256、两端 `check`、Python 与 PowerShell 语法、两个 ZIP 与源目录逐字节一致性及包内凭据为空。上文「尚待目标机实测」的范围不变。
