@@ -31,3 +31,13 @@
 ## 2026-11-06 维护复验
 
 修复了轻量脚本包在 Windows 上无法执行 `prepare`、Linux `code-open`／菜单不加载本地环境、`prepare` 每次重复下载 Firefox，以及交付目录中过期完整性清单的问题；仓库根目录 `README.md` 已区分正式交付与历史阶段文件。本次复验重新核对 26 个本地资源的 SHA-256、两端 `check`、Python 与 PowerShell 语法、两个 ZIP 与源目录逐字节一致性及包内凭据为空。上文「尚待目标机实测」的范围不变。
+
+## 2026-12-26 Windows-only 与可选配置
+
+- 包改为仅 Windows x64：删除 `assets/linux`、Firefox XPI、Linux 版 cpptools、`setup-noilinux.sh`，`prepare.py` 的 `--platform` 只接受 `windows`。`resources.lock.json` 由 26 项改为 23 项（Windows 基础 19 项 + 4 项可选扩展）。
+- 新增 `config.json` 的 `ui` 段：`theme`、`editor_font`、`terminal_font`、`solver`、`icon_theme`、`locale`。`configure` 交互选择；`import profile` 按选项写入 VS Code 设置（主题、编辑器/终端字体、图标、`cph-ng.*` 或 `cph.language.cpp.*`）并只安装对应 VSIX；`check` 按选项核对所需资源。
+- 新增可选扩展：CPH（经典版）2026.11.1795106943、After Dark 1.6.4、GitHub Theme 6.8.0、Atom Material Icons 2.0.1；均从 Marketplace 取回并核对 SHA-256，清单记录真实 VSIX 直链与上游摘要。
+- `profile.code-profile` 基于新版 `nb.code-profile` 精简：6 个默认扩展、50 条设置、26 个 globalState 键；清理旧 CPH、trae、copilot、inlineChat、C_Cpp.intelliSenseEngine=disabled 等失效设置，补回关闭更新/遥测/AI 与 `git.autofetch=false`。
+- 复验：8 个 Python 模块语法通过；默认 `ui` 的 `check` 通过 20 项资源；20 个单选项取值逐一 `check` 全通过，组合选项通过，非法 `ui` 值明确报错；PowerShell 语法通过。
+- `prepare` 覆盖全部 9 个扩展（含 4 个新增），使其可联网重建可选资源。
+- 未实测：真实安装（`import profile` 实际写入 VS Code）、真实洛谷账号登录、真实订阅、TUN 提权与真实题目导入，范围同上文。

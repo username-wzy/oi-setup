@@ -1,3 +1,0 @@
-4fc4462334902f09581fc54b69384ad54ffaf85d7ee590e6de174530ef3ddac2  oi-setup-offline.zip
-d003f591cf801d839385e1aa0f4aaba1aa788ae5983709553259101f61729ded  oi-setup-scripts.zip
-cb4b35d5bbe3a4dff19225da14fcfec58f075c8a4dd1367275fcb1dc96b8de39  nb-clean-cpp23.code-profile
