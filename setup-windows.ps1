@@ -1,9 +1,8 @@
 param(
- [ValidateSet('install','resume','check','configure','login','browser-open','code-open','proxy-start','proxy-stop','proxy-status','refresh','menu','prepare')]
+ [ValidateSet('install','resume','update','check','configure','login','browser-open','code-open','proxy-start','proxy-stop','proxy-status','refresh','menu','prepare')]
  [string]$Action='install',
  [string]$Config='',
  [string]$Steps='',
- [ValidateSet('windows')][string]$Platform='windows',
  [switch]$Repair,
  [switch]$VSCodeOnly
 )
@@ -33,7 +32,7 @@ if($archive -and (Test-Path -LiteralPath $archive)){
  }
 }
 if(-not $python){
- # Lightweight scripts bundle has no private runtime; use system Python 3 for prepare/check.
+ # Lightweight scripts bundle has no private runtime; use system Python 3 for prepare/update/check.
  $launcher=Get-Command py -ErrorAction SilentlyContinue
  if($launcher){
   try{$python=([string](& $launcher.Source '-3' '-c' 'import sys;print(sys.executable)')).Trim()}catch{$python=$null}
@@ -48,7 +47,7 @@ if(-not $Config){$Config=Join-Path $bundle 'config.json'}
 $arguments=@((Join-Path $bundle 'setup.py'),$Action,'--config',$Config)
 if($Steps){$arguments+=@('--steps',$Steps)}
 if($Action -eq 'prepare'){
- $arguments=@((Join-Path $bundle 'prepare.py'),'--platform',$Platform)
+ $arguments=@((Join-Path $bundle 'prepare.py'))
  if($Repair){$arguments+='--repair'}
  if($VSCodeOnly){$arguments+='--vscode-only'}
 }

@@ -1,6 +1,6 @@
 # OI 本地竞赛环境（Windows x64）
 
-Windows 离线竞赛环境安装器。使用系统已有的 Edge；安装阶段不下载缺失资源，只有洛谷登录、访问网站、明确执行订阅刷新时才联网。
+Windows 离线竞赛环境安装器（仅支持 Windows x64，不再包含其他平台功能）。使用系统已有的 Edge；安装阶段不下载缺失资源，只有洛谷登录、访问网站、明确执行订阅刷新或确认同步更新时才联网。
 
 ## 安装内容
 
@@ -14,9 +14,11 @@ Windows 离线竞赛环境安装器。使用系统已有的 Edge；安装阶段�
 | 字体 | SF Mono 全套，JetBrains Mono / JetBrainsMono Nerd Font 常规字重 |
 | Python | 包内私有 Python 3.12.10，仅用于运行安装脚本 |
 
+安装按组件进行，可在运行后勾选需要的部分，不再强制一次性全部安装。
+
 ## 可选配置（ui）
 
-`config.json` 的 `ui` 段决定界面与扩展；`configure` 命令会逐项询问并保存。`profile` 安装步骤按选项写入 VS Code 设置并安装对应扩展；切换后重跑 `install --steps profile`（先退出 VS Code OI 窗口）。
+`config.json` 的 `ui` 段决定界面与扩展；`configure` 命令会逐项询问并保存，也可先用离线网页工具 `config-builder.html` 点选并导出。
 
 | 键 | 可选值 | 默认 | 说明 |
 |---|---|---|---|
@@ -31,12 +33,26 @@ Windows 离线竞赛环境安装器。使用系统已有的 Edge；安装阶段�
 
 VS Code / 扩展后台更新、Git 自动拉取、遥测和内置 AI 功能默认关闭。当前账号步骤为洛谷网页登录，没有 GitHub 登录步骤。
 
+## 网页配置工具（config-builder.html）
+
+包内自带离线网页 `config-builder.html`，双击用 Edge 打开即可，不联网、不保存数据：
+
+- 点选颜色主题、编辑器字体、终端字体、刷题插件、图标主题、界面语言。
+- 右侧实时预览 VS Code 界面、代码字体与终端字体效果（配色为示意，实际以主题扩展为准）。
+- 「复制 ui 配置」只得到 `ui` 段；「下载 config.json」得到填好 `ui`、其余凭据字段为空的完整配置。
+- 已有 `config.json` 时只替换其中的 `ui` 段即可，不要覆盖账号等字段。
+
+选好后重新运行安装器并只装 `profile` 步骤即可应用界面配置与扩展。
+
 ## 开始安装
 
 1. 将完整包解压到可写目录，不要在 ZIP 内运行，建议预留至少 10 GB 空间。需要系统已有较新的 Edge。
-2. 编辑本目录 `config.json`，填写洛谷账号、密码、TOTP 原始密钥与 `ui` 选项；也可运行 `configure` 交互填写。
-3. 将本地 Clash/Mihomo 配置放到 `assets/proxy/config.yaml`，连同文件型 providers 一起携带。使用订阅链接时，先填写 `proxy.subscription_url` 并联网执行一次 `refresh`，再把整个包带到目标机。
-4. 双击 `install-windows.cmd`。普通步骤使用当前用户，代理服务和 TUN 会要求管理员（UAC）。
+2. 用 `config-builder.html` 选好界面（也可跳过，使用默认值）；编辑本目录 `config.json` 填写洛谷账号、密码、TOTP 原始密钥，或运行 `configure` 交互填写。也可直接把本地 Clash/Mihomo 配置放到 `assets/proxy/config.yaml`（连同文件型 providers）。
+3. 双击 `install-windows.cmd`。脚本会：
+   - 交互列出 8 个可安装组件（`software`、`compiler`、`profile`、`fonts`、`browser`、`shortcuts`、`proxy`、`login`），输入编号用逗号分隔选择，**直接回车 = 全部安装**，输入 `0` 或 `n` 取消；不选 `proxy`、`login` 时不会启动代理或尝试登录。
+   - 在安装前联网**检查软件更新**：仅查询上游版本号；检查失败（离线）或没有新版本时不会下载任何东西，直接按本地版本安装；只有发现新版本时才询问是否联网同步更新，默认 `N`。
+   - 随后按所选组件顺序执行；普通步骤使用当前用户，代理服务和 TUN 会要求管理员（UAC）。
+4. 完成后从桌面 `VS Code OI` 打开编辑器；代理、登录、菜单由 `OI Control` 等快捷方式管理。
 
 交付包的账号、密码、TOTP 密钥、订阅地址为空；填写后按本地私密文件保存，脚本会收紧权限。不要把填好凭据的包发送给他人。
 
@@ -51,23 +67,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action configure
 # 明确联网获取订阅；已有本地 YAML 时省略
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action refresh
-# 完整安装
+# 完整安装（交互选择组件 + 检查更新）
 .\install-windows.cmd
-# 重试未通过步骤
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action resume
-# 强制重做指定步骤
-powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action install -Steps proxy,login
+# 非交互：只安装或重做指定组件（跳过选择与更新询问）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action install -Steps software,profile
 # 切换 ui 选项后只重做 profile 步骤（先退出 VS Code）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action install -Steps profile
+# 检查并同步软件资源（仅发现新版本时询问；也可在 OI Control 菜单第 8 项）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action update
+# 重试未通过步骤
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action resume
 ```
 
 ## 本地配置
 
-路径支持相对本目录的路径；Windows 支持 `%LOCALAPPDATA%` 等变量，可使用正斜杠。
+路径支持相对本目录的路径；支持 `%LOCALAPPDATA%` 等环境变量，可使用正斜杠。
 
 | 字段 | 用途 |
 |---|---|
-| `root.windows` | 安装位置，默认 `%LOCALAPPDATA%/OI-Setup` |
+| `root` | 安装位置，默认 `%LOCALAPPDATA%/OI-Setup` |
 | `profile` | profile 文件，默认 `profile.code-profile` |
 | `ui.*` | 可选界面与扩展，见上表 |
 | `luogu.username` | 登录名：用户名、UID、手机或邮箱 |
@@ -90,7 +108,7 @@ YAML 必须包含 `proxies` 或 `proxy-providers`。离线安装拒绝未缓存�
 
 混合代理端口默认 17890。控制接口只绑定 `127.0.0.1:9090`，随机控制密钥保存在安装目录。启动检查 TUN 开关、实际网卡与路由；联网测试开启时，还检查测试网站是否能经本地代理访问，失败会尝试停止本次启动。
 
-安装时启动代理，之后通过菜单或快捷方式手动控制。未配置随操作系统开机启动；helper 为手动启动。
+未选择 `proxy` 组件时不会启动代理或要求管理员权限。选择后安装时启动代理，之后通过菜单或快捷方式手动控制。未配置随操作系统开机启动；helper 为手动启动。
 
 FlClash 使用真实支持目录 `%APPDATA%/com.follow/clash`。配置与数据库修改前备份，其他订阅条目保留。请先退出已有 FlClash 窗口；已存在的 helper 属于其他安装路径时会报告冲突并保留原服务。普通安装请保持 `proxy.flclash_data` 默认值。
 
@@ -106,9 +124,11 @@ Edge 的 Companion 每次由 `Luogu` 专用快捷方式加载本地扩展目录�
 
 ## 更新资源和“最新版”
 
-本包 VS Code 1.142.0 是准备时官方稳定通道返回的版本。离线安装固定版本；之后发布更新时，先联网更新资源，再离线安装。`prepare` 只在 Windows 平台运行，会查询上游最新稳定版；FlClash 固定 v0.9.1、私有 Python 固定 3.12.10、Edge 扩展 CRX 使用固定 `prodversion=155.0.0.0`，这三项为兼容适配而锁定，不会随 `prepare` 升级。
+本包 VS Code 1.142.0 是准备时官方稳定通道返回的版本。离线安装固定版本；之后发布更新时，先联网更新资源，再离线安装。`prepare` 会查询上游最新稳定版；FlClash 固定 v0.9.1、私有 Python 固定 3.12.10、Edge 扩展 CRX 使用固定 `prodversion=155.0.0.0`，这三项为兼容适配而锁定，不会随 `prepare` 升级。
 
-下列命令需要完整包自带的私有 Python；轻量脚本包缺少该资源时，`setup-windows.ps1` 会自动回退到系统 Python 3，也可直接执行 `python prepare.py --platform windows`（或 `py -3 prepare.py --platform windows`）。
+**运行安装脚本时的自动检查**：`install`（交互模式）开始前会调用 `prepare.py --check-updates` 只查询版本。检查失败或没有新版本时不下载、不更新；发现新版本时列出变更并询问 `是否联网同步更新以上项目？[y/N]`，选 `y` 才执行 `prepare` 下载。`-Steps` 非交互模式跳过该询问。
+
+下列命令需要完整包自带的私有 Python；轻量脚本包缺少该资源时，`setup-windows.ps1` 会自动回退到系统 Python 3，也可直接执行 `python prepare.py`（或 `py -3 prepare.py`）。
 
 ```powershell
 # 仅更新 VS Code 稳定版
@@ -117,15 +137,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action prepare
 # 按固定清单修复，不查询新版本
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action prepare -Repair
+# 单独检查是否有更新（输出 JSON，不下载）
+python prepare.py --check-updates
 ```
 
 清单记录来源、版本、大小、SHA-256。优先使用上游公布的摘要；上游未公布摘要时，以本次下载摘要核对后续文件完整性。GitHub API 限流时等待恢复，或使用 `--repair`；只更新 VS Code 不依赖 GitHub API。
 
-轻量脚本包不含二进制资源，需先用系统 Python 3.8+ 执行 `python prepare.py --platform windows` 补齐资源。`setup-windows.ps1 -Action prepare` 在缺少私有 Python 时会自动回退系统 Python 3；`install`、`resume` 等安装动作仍需完整资源。完整离线包可直接安装。
+轻量脚本包不含二进制资源，需先用系统 Python 3.8+ 执行 `python prepare.py` 补齐资源。`setup-windows.ps1 -Action prepare` 在缺少私有 Python 时会自动回退系统 Python 3；`install`、`resume` 等安装动作仍需完整资源。完整离线包可直接安装。
 
 ## 报告与恢复
 
-每步结果写入安装目录 `setup-report.json`，状态为 `passed` / `needs_attention`。步骤顺序为 `software,profile,fonts,browser,compiler,shortcuts,proxy,login`；独立步骤失败后继续其他步骤，最终有失败时返回非零退出码。
+每步结果写入安装目录 `setup-report.json`，状态为 `passed` / `needs_attention`。组件顺序为 `software,profile,fonts,browser,compiler,shortcuts,proxy,login`；配合 `-Steps` 可任意勾选执行，独立步骤失败后继续其他步骤，最终有失败时返回非零退出码。
 
 `resume` 跳过已通过步骤。已通过步骤的配置发生变化时，用 `install --steps 步骤名` 强制重做。修改 profile、升级或重做浏览器配置前，先退出对应专用窗口。
 

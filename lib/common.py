@@ -1,6 +1,4 @@
-"""Shared, local-first setup utilities. Python 3.8+, no installed dependencies."""
-import contextlib
-import gzip
+"""Shared, local-first setup utilities. Windows x64, Python 3.8+, no installed dependencies."""
 import hashlib
 import json
 import os
@@ -8,15 +6,12 @@ import re
 import shutil
 import sqlite3
 import subprocess
-import tarfile
 import time
 import urllib.request
 import zipfile
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
-WINDOWS = os.name == 'nt'
-PLATFORM = 'windows' if WINDOWS else 'linux'
 
 
 class SetupError(Exception):
@@ -51,7 +46,11 @@ def local_path(value, base=BASE):
 
 
 def root_path(config):
-    return local_path(config['root'][PLATFORM])
+    value = config['root']
+    if isinstance(value, dict):
+        # Accept older config files that nested the path under "windows".
+        value = value.get('windows')
+    return local_path(value)
 
 
 def backup(path):
@@ -84,23 +83,14 @@ def ps(script, parameters=()):
 def require_closed(executable=None, profile=None, process_name=None):
     """Avoid editing settings or replacing files used by a running application."""
     name = process_name or Path(executable).name
-    if WINDOWS:
-        records = json.loads(ps(BASE/'lib/processes.ps1', ['-Name',name]) or '[]')
-        if isinstance(records,dict):records=[records]
-        for item in records:
-            same_exe = executable and os.path.normcase(item.get('path') or '') == os.path.normcase(str(executable))
-            same_profile = profile and str(profile).lower() in (item.get('command') or '').lower()
-            if (not executable and not profile) or same_exe or same_profile:
-                raise SetupError('Close '+name+' before changing its local installation/profile')
-    else:
-        for entry in Path('/proc').iterdir():
-            if not entry.name.isdigit():continue
-            try:
-                command=(entry/'cmdline').read_bytes().replace(b'\0',b' ').decode(errors='replace')
-                same_exe=executable and (entry/'exe').resolve()==Path(executable).resolve()
-                if same_exe or (profile and str(profile) in command):
-                    raise SetupError('Close '+name+' before changing its local installation/profile')
-            except (OSError,PermissionError):pass
+    records = json.loads(ps(BASE/'lib/processes.ps1', ['-Name', name]) or '[]')
+    if isinstance(records, dict):
+        records = [records]
+    for item in records:
+        same_exe = executable and os.path.normcase(item.get('path') or '') == os.path.normcase(str(executable))
+        same_profile = profile and str(profile).lower() in (item.get('command') or '').lower()
+        if (not executable and not profile) or same_exe or same_profile:
+            raise SetupError('Close ' + name + ' before changing its local installation/profile')
 
 
 def request_json(url, method='GET', data=None, headers=None, timeout=20):
@@ -110,81 +100,45 @@ def request_json(url, method='GET', data=None, headers=None, timeout=20):
     # Loopback control traffic must not be sent to an ambient network proxy.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open(req, timeout=timeout) as response:
-        body=response.read()
+        body = response.read()
         return json.loads(body) if body else {}
 
 
 def safe_extract(archive, destination, strip_root=False):
-    """Reject traversal, links escaping the root, and device/special files."""
+    """Reject traversal, links escaping the root, absolute paths and special entries.
+
+    With strip_root, a single wrapping folder (shared by every entry) is removed.
+    """
     destination = Path(destination).resolve()
     destination.mkdir(parents=True, exist_ok=True)
     archive = Path(archive)
-    if zipfile.is_zipfile(archive):
-        with zipfile.ZipFile(archive) as z:
-            names = z.namelist()
-            prefix = names[0].split('/')[0] + '/' if strip_root else ''
-            for item in z.infolist():
-                name = item.filename.replace('\\', '/')
-                if prefix and not name.startswith(prefix):
-                    raise SetupError('Archive has multiple root directories')
-                name = name[len(prefix):] if prefix else name
-                target = (destination / name).resolve()
-                try:
-                    target.relative_to(destination)
-                except ValueError:
-                    raise SetupError('Unsafe archive path')
-                if re.match(r'^[a-zA-Z]:', name) or name.startswith('/'):
-                    raise SetupError('Unsafe archive path')
-                if ((item.external_attr >> 16) & 0o170000) == 0o120000:
-                    raise SetupError('ZIP symlinks are unsupported')
-                if item.is_dir():
-                    target.mkdir(parents=True, exist_ok=True)
-                elif name:
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    with z.open(item) as src, target.open('wb') as dst:
-                        shutil.copyfileobj(src, dst)
-    else:
-        with tarfile.open(archive) as t:
-            members = t.getmembers()
-            prefix = members[0].name.split('/')[0] + '/' if strip_root else ''
-            deferred = []
-            for item in members:
-                name = item.name
-                if strip_root and name.rstrip('/') == prefix.rstrip('/'):
-                    continue
-                if prefix and not name.startswith(prefix):
-                    raise SetupError('Archive has multiple root directories')
-                name = name[len(prefix):] if prefix else name
-                target = (destination / name).resolve()
-                try:
-                    target.relative_to(destination)
-                except ValueError:
-                    raise SetupError('Unsafe archive path')
-                if item.issym() or item.islnk():
-                    link_name = item.linkname[len(prefix):] if prefix and item.linkname.startswith(prefix) else item.linkname
-                    link = (target.parent / item.linkname).resolve() if item.issym() else (destination / link_name).resolve()
-                    try:
-                        link.relative_to(destination)
-                    except ValueError:
-                        raise SetupError('Unsafe archive link')
-                    deferred.append((target, link, item.issym()))
-                elif item.isdir():
-                    target.mkdir(parents=True, exist_ok=True)
-                elif item.isfile():
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    with t.extractfile(item) as src, target.open('wb') as dst:
-                        shutil.copyfileobj(src, dst)
-                    target.chmod(item.mode & 0o777)
-                else:
-                    raise SetupError('Unsupported archive special file')
-            for target, link, symbolic in deferred:
+    if not zipfile.is_zipfile(archive):
+        raise SetupError('Unsupported archive format; only ZIP is accepted')
+    with zipfile.ZipFile(archive) as z:
+        names = z.namelist()
+        prefix = names[0].split('/')[0] + '/' if strip_root and names else ''
+        for item in z.infolist():
+            raw = item.filename.replace('\\', '/')
+            if strip_root and not raw.startswith(prefix):
+                raise SetupError('Archive has multiple root directories')
+            name = raw[len(prefix):] if prefix else raw
+            if not name:
+                continue
+            target = (destination / name).resolve()
+            try:
+                target.relative_to(destination)
+            except ValueError:
+                raise SetupError('Unsafe archive path')
+            if re.match(r'^[a-zA-Z]:', name) or name.startswith('/'):
+                raise SetupError('Unsafe archive path')
+            if ((item.external_attr >> 16) & 0o170000) == 0o120000:
+                raise SetupError('ZIP symlinks are unsupported')
+            if item.is_dir() or raw.endswith('/'):
+                target.mkdir(parents=True, exist_ok=True)
+            else:
                 target.parent.mkdir(parents=True, exist_ok=True)
-                if target.exists() or target.is_symlink():
-                    target.unlink()
-                if symbolic:
-                    target.symlink_to(os.path.relpath(link, target.parent))
-                else:
-                    os.link(link, target)
+                with z.open(item) as src, target.open('wb') as dst:
+                    shutil.copyfileobj(src, dst)
 
 
 def resources(config, names):
@@ -209,13 +163,10 @@ def resources(config, names):
 
 def lock_private(path):
     path = Path(path)
-    if not WINDOWS:
-        path.chmod(0o600 if path.is_file() else 0o700)
-    else:
-        import csv,io
-        sid=next(csv.reader(io.StringIO(run(['whoami','/user','/fo','csv','/nh']))))[1]
-        rights='(OI)(CI)F' if path.is_dir() else 'F'
-        run(['icacls',path,'/inheritance:r','/grant:r','*'+sid+':'+rights,'*S-1-5-18:'+rights,'*S-1-5-32-544:'+rights],timeout=15)
+    import csv, io
+    sid = next(csv.reader(io.StringIO(run(['whoami', '/user', '/fo', 'csv', '/nh']))))[1]
+    rights = '(OI)(CI)F' if path.is_dir() else 'F'
+    run(['icacls', str(path), '/inheritance:r', '/grant:r', '*'+sid+':'+rights, '*S-1-5-18:'+rights, '*S-1-5-32-544:'+rights], timeout=15)
 
 
 def stage_extract(asset, destination, strip_root=False):
@@ -224,12 +175,12 @@ def stage_extract(asset, destination, strip_root=False):
     digest = sha256(asset)
     if marker.is_file() and marker.read_text() == digest:
         return
-    previous=None
+    previous = None
     if destination.exists() and any(destination.iterdir()):
-        if not marker.is_file() or destination.is_symlink() or getattr(os.path,'isjunction',lambda _:False)(destination):
+        if not marker.is_file() or destination.is_symlink() or getattr(os.path, 'isjunction', lambda _: False)(destination):
             raise SetupError('Installation directory is not owned by this setup: '+str(destination))
-        previous=destination.with_name(destination.name+'.before-oi-'+str(time.time_ns()))
-        intended=destination.parent.resolve()
+        previous = destination.with_name(destination.name + '.before-oi-' + str(time.time_ns()))
+        intended = destination.parent.resolve()
         destination.resolve().relative_to(intended)
         previous.resolve().relative_to(intended)
         destination.rename(previous)
@@ -239,7 +190,7 @@ def stage_extract(asset, destination, strip_root=False):
     except Exception:
         if previous:
             if destination.exists():
-                failed=destination.with_name(destination.name+'.incomplete-'+str(time.time_ns()))
+                failed = destination.with_name(destination.name + '.incomplete-' + str(time.time_ns()))
                 failed.resolve().relative_to(destination.parent.resolve())
                 destination.rename(failed)
             previous.rename(destination)

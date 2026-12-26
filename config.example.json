@@ -1,16 +1,8 @@
 {
-  "root": {
-    "windows": "%LOCALAPPDATA%/OI-Setup",
-    "linux": "~/.local/share/oi-setup"
-  },
+  "root": "%LOCALAPPDATA%/OI-Setup",
   "profile": "profile.code-profile",
   "resources_manifest": "resources.lock.json",
-  "linux": {
-    "local_debs": "assets/linux/debs"
-  },
   "browser": {
-    "windows": "edge",
-    "linux": "firefox",
     "edge_executable": "",
     "companion_port": 27121
   },
@@ -41,9 +33,7 @@
     "subscription_url": "",
     "flclash_data": "%APPDATA%/com.follow/clash",
     "mixed_port": 17890,
-    "linux_controller_port": 19090,
     "test_connectivity": true,
-    "test_url": "https://www.luogu.com.cn/",
-    "autostart": false
+    "test_url": "https://www.luogu.com.cn/"
   }
 }
