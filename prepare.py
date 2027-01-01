@@ -224,6 +224,11 @@ def changed_keys(specs, previous):
     return updates
 
 
+def update_plan(specs, updates):
+    """Resolved download metadata for the changed resources only."""
+    return {item['key']: specs[item['key']] for item in updates}
+
+
 def download(key, spec):
     destination = BASE / spec['path']
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -274,6 +279,8 @@ def main():
     p.add_argument('--repair', action='store_true', help='Reuse pinned metadata and fetch missing files; does not query new release versions')
     p.add_argument('--vscode-only', action='store_true', help='Refresh only VS Code stable using its official update API')
     p.add_argument('--check-updates', action='store_true', help='Query upstream versions only; print a JSON update list, download nothing')
+    p.add_argument('--with-specs', action='store_true', help='With --check-updates: include resolved specs for the changed resources')
+    p.add_argument('--from-specs', metavar='FILE', help='Download only the resolved specs in FILE (JSON, or - for stdin); skips upstream queries')
     args = p.parse_args()
     lock = read_json(BASE / 'resources.lock.json') if (BASE / 'resources.lock.json').exists() else {'resources': {}}
     if args.check_updates:
@@ -283,10 +290,27 @@ def main():
             raise SetupError('resources.lock.json is missing; cannot compare versions')
         # Fail fast before querying every upstream when the network is unavailable.
         vscode_spec()
-        updates = changed_keys(specifications(), lock['resources'])
-        print(json.dumps({'checked_at_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'updates': updates}, ensure_ascii=False))
+        specs = specifications()
+        updates = changed_keys(specs, lock['resources'])
+        result = {'checked_at_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'updates': updates}
+        if args.with_specs:
+            result['specs'] = update_plan(specs, updates)
+        print(json.dumps(result, ensure_ascii=False))
         return
-    if args.vscode_only:
+    if args.from_specs:
+        # Reuse the metadata resolved by --check-updates; no second round of upstream API calls.
+        try:
+            raw = sys.stdin.read() if args.from_specs == '-' else Path(args.from_specs).read_text(encoding='utf-8')
+            plan = json.loads(raw)
+        except (OSError, ValueError) as exc:
+            raise SetupError('Invalid update plan: ' + type(exc).__name__)
+        specs = plan.get('specs') if isinstance(plan, dict) else None
+        if not isinstance(specs, dict):
+            raise SetupError('Invalid update plan: missing specs')
+        for key, spec in specs.items():
+            if not isinstance(spec, dict) or not spec.get('path') or not spec.get('url'):
+                raise SetupError('Invalid update plan entry: ' + str(key))
+    elif args.vscode_only:
         specs = vscode_spec()
     elif args.repair:
         specs = repair_specs(lock)

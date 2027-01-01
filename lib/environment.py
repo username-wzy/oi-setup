@@ -226,27 +226,46 @@ def profile_settings_for(config, profile, root):
     return settings, ui
 
 
+def profile_keybindings_text(profile):
+    """Return keybindings.json text. VS Code exports JSONC (comments allowed), so keep it verbatim."""
+    value = json.loads(profile['keybindings'])['keybindings']
+    if not isinstance(value, str):
+        raise SetupError('Profile keybindings must be exported as JSON text')
+    return value
+
+
+def _same_json_file(path, expected):
+    try:
+        return read_json(path) == expected
+    except (OSError, ValueError):
+        return False
+
+
 def import_profile(config):
     root = root_path(config)
     require_closed(root/'vscode/Code.exe', profile=root/'code-data')
     profile = read_json(BASE / config['profile'])
     settings, ui = profile_settings_for(config, profile, root)
+    keybindings = profile_keybindings_text(profile)
     user = root / 'code-data/User'
     user.mkdir(parents=True, exist_ok=True)
-    for name, content in [('settings.json', settings),
-                          ('keybindings.json', json.loads(json.loads(profile['keybindings'])['keybindings']))]:
-        destination = user / name
-        if destination.exists() and read_json(destination) == content:
-            continue
-        backup(destination)
-        write_json(destination, content)
+    settings_path = user / 'settings.json'
+    if not _same_json_file(settings_path, settings):
+        backup(settings_path)
+        write_json(settings_path, settings)
+    keybindings_path = user / 'keybindings.json'
+    keybindings_data = keybindings.encode('utf-8')
+    if not (keybindings_path.is_file() and keybindings_path.read_bytes() == keybindings_data):
+        backup(keybindings_path)
+        keybindings_path.write_bytes(keybindings_data)
     snippets = json.loads(profile['snippets'])['snippets']
     for name, text in snippets.items():
         destination = user / 'snippets' / name
-        destination.parent.mkdir(exist_ok=True)
-        if destination.exists() and destination.read_text(encoding='utf-8') != text:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        data = text.encode('utf-8')
+        if not (destination.is_file() and destination.read_bytes() == data):
             backup(destination)
-        destination.write_text(text, encoding='utf-8')
+            destination.write_bytes(data)
     storage = user / 'globalStorage/state.vscdb'
     storage.parent.mkdir(exist_ok=True)
     backup(storage)

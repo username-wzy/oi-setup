@@ -43,3 +43,10 @@
 - `config-builder.html` 扩展为四个选项卡，覆盖 `config.json` 全部字段（界面 10 项、洛谷、VJudge、代理、路径与浏览器）；默认输出与 `config.example.json` 完全一致，用无头 Edge 通过 CDP 实测默认值、全部字段填写、选项卡切换、重置及非法 JSON 回退。
 - 验证：13 项单元测试通过；Python 全部模块编译通过；`node --check` 网页脚本通过；默认配置与 `tokyo-night + c++17 + 不加粗` 配置的 `setup.py check` 各通过 22 项资源。
 - 未实测：真实 `import_profile` 写入 VS Code、真实编译运行所选标准、真实登录与代理，范围同上。
+
+## 2027-01-01（虚拟机实测修复）
+
+- 修复 `import_profile` 把 `keybindings` 当 JSON 解析导致 `JSONDecodeError`、profile 步骤中止（settings 未写入、扩展未安装）的问题：`keybindings.json` 为 JSONC（含 `//` 注释），现按导出文本原样写入；settings 与 snippets 仅在内容变化时备份重写。
+- 更新流程复用 `--check-updates --with-specs` 解析出的下载元数据（`prepare.py --from-specs`），避免确认更新时二次查询上游 API 触发 GitHub `403 rate limit exceeded`。
+- 虚拟机实测（Windows 10 x64，修复后的安装包）：`-Action install -Steps profile` 通过，写入 52 项 settings、`keybindings.json`（含注释的 JSONC）与 `cpp.json`，安装所选 6 个扩展（cpptools、vscode-office、vscode-clangd、CPH 经典版、Atom Material Icons、After Dark）；打开 `VS Code OI` 显示 After Dark 主题。`--from-specs` 在不查询上游的情况下成功复用已校验资源。单元测试 17 项通过。
+- 仍未实测/未解释：该次虚拟机安装的 `login` 步骤报 `ConnectionAbortedError`（同机 VJudge 登录通过、洛谷页面可访问），需重试确认是否偶发；其余未实测范围同上。

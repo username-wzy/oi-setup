@@ -137,7 +137,7 @@ Edge 的 Companion 每次由 `Luogu` 专用快捷方式加载本地扩展目录�
 
 本包 VS Code 1.142.0 是准备时官方稳定通道返回的版本。离线安装固定版本；之后发布更新时，先联网更新资源，再离线安装。`prepare` 会查询上游最新稳定版；FlClash 固定 v0.9.1、私有 Python 固定 3.12.10、Edge 扩展 CRX 使用固定 `prodversion=155.0.0.0`，这三项为兼容适配而锁定，不会随 `prepare` 升级。
 
-**运行安装脚本时的自动检查**：`install`（交互模式）开始前会调用 `prepare.py --check-updates` 只查询版本。检查失败或没有新版本时不下载、不更新；发现新版本时列出变更并询问 `是否联网同步更新以上项目？[y/N]`，选 `y` 才执行 `prepare` 下载。`-Steps` 非交互模式跳过该询问。
+**运行安装脚本时的自动检查**：`install`（交互模式）开始前会调用 `prepare.py --check-updates` 只查询版本。检查失败或没有新版本时不下载、不更新；发现新版本时列出变更并询问 `是否联网同步更新以上项目？[y/N]`，选 `y` 才下载。确认更新后会复用刚才检查得到的下载元数据（`prepare.py --from-specs`），不再二次查询上游 API，避免重复消耗 GitHub 匿名配额（60 次/小时）；`python prepare.py --check-updates --with-specs` 可查看这份计划。`-Steps` 非交互模式跳过该询问。
 轻量脚本包在交互安装前另行检测缺失资源；缺失时询问是否执行 `prepare.py --repair` 按固定清单补齐资源，拒绝或下载失败会退出，不会隐式下载或继续伪装为完整离线包。
 
 下列命令需要完整包自带的私有 Python；轻量脚本包缺少该资源时，`setup-windows.ps1` 会自动回退到系统 Python 3，也可直接执行 `python prepare.py`（或 `py -3 prepare.py`）。

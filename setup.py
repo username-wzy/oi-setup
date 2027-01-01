@@ -149,12 +149,18 @@ def configure(config, path):
 
 
 def check_for_updates():
-    """Ask prepare.py to query upstream versions only (no downloads); returns update list."""
-    result = subprocess.run([sys.executable, str(BASE/'prepare.py'), '--check-updates'], cwd=str(BASE),
-                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
+    """Query upstream versions only (no downloads).
+
+    Returns {'updates': [...], 'specs': {...}} where specs are the resolved
+    download metadata for changed resources, so a confirmed update does not
+    query upstream APIs a second time (halves GitHub API quota usage).
+    """
+    result = subprocess.run([sys.executable, str(BASE/'prepare.py'), '--check-updates', '--with-specs'],
+                            cwd=str(BASE), capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180)
     if result.returncode != 0:
         raise SetupError('update check unavailable')
-    return json.loads(result.stdout).get('updates', [])
+    data = json.loads(result.stdout)
+    return {'updates': data.get('updates', []), 'specs': data.get('specs', {})}
 
 
 def _print_updates(updates):
@@ -164,9 +170,11 @@ def _print_updates(updates):
         print('  - %-40s %s -> %s' % (item.get('key', ''), before, after))
 
 
-def run_prepare_update():
+def run_prepare_update(specs):
     print('开始联网同步软件资源（仅下载有变化的项目）...', flush=True)
-    code = subprocess.run([sys.executable, str(BASE/'prepare.py')], cwd=str(BASE)).returncode
+    plan = json.dumps({'specs': specs})
+    code = subprocess.run([sys.executable, str(BASE/'prepare.py'), '--from-specs', '-'], input=plan,
+                          cwd=str(BASE), text=True, encoding='utf-8', errors='replace').returncode
     if code != 0:
         print('部分资源更新失败；将继续尝试使用本地已有版本。', flush=True)
         return False
@@ -215,10 +223,11 @@ def offer_update():
     """Online check; only prompt when newer versions exist. Failure/no update means no download."""
     print('\n正在检查软件更新（仅查询版本，不下载）...', flush=True)
     try:
-        updates = check_for_updates()
+        plan = check_for_updates()
     except Exception:
         print('无法检查更新（可能离线或上游不可达），继续使用本地版本。', flush=True)
         return False
+    updates = plan['updates']
     if not updates:
         print('本地软件资源已是最新版本。', flush=True)
         return False
@@ -228,7 +237,7 @@ def offer_update():
     if answer not in ('y', 'yes', '是'):
         print('已跳过更新，继续使用本地版本。', flush=True)
         return False
-    return run_prepare_update()
+    return run_prepare_update(plan['specs'])
 
 
 def update_command(config):
@@ -250,9 +259,10 @@ def update_command(config):
             raise SetupError('Missing resources remain after repair:\n' + '\n'.join(missing))
         print('缺失资源已补齐。')
     try:
-        updates = check_for_updates()
+        plan = check_for_updates()
     except Exception:
         raise SetupError('Update check failed (offline or upstream unavailable); nothing downloaded')
+    updates = plan['updates']
     if not updates:
         return {'up_to_date': True, 'updates': []}
     print('发现可更新的软件资源：')
@@ -260,7 +270,7 @@ def update_command(config):
     answer = input('是否联网同步更新以上项目？[y/N]：').strip().lower()
     if answer not in ('y', 'yes', '是'):
         return {'updated': False, 'updates': updates}
-    if not run_prepare_update():
+    if not run_prepare_update(plan['specs']):
         raise SetupError('Resource update did not complete; inspect the messages above')
     return {'updated': True, 'updates': updates}
 

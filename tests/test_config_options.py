@@ -6,7 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 
 from common import SetupError, missing_resources_from_manifest
-from environment import UI_CHOICES, compiler_args, extensions_for, profile_settings_for, ui_options
+from environment import (UI_CHOICES, compiler_args, extensions_for, profile_keybindings_text,
+                         profile_settings_for, ui_options)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,6 +127,16 @@ class ConfigOptionsTests(unittest.TestCase):
         self.assertEqual(settings['editor.fontWeight'], 'bold')
         self.assertEqual(settings['cph-ng.languages.cppCompilerArgs'], '-O2 -std=c++20 -Wall')
         self.assertEqual(settings['clangd.fallbackFlags'], ['-std=c++20'])
+
+    def test_profile_keybindings_keep_jsonc_comments(self):
+        profile = json.loads((ROOT / 'profile.code-profile').read_text(encoding='utf-8-sig'))
+
+        text = profile_keybindings_text(profile)
+
+        self.assertTrue(text.lstrip().startswith('//'))
+        self.assertIn('ctrl+oem_7', text)
+        with self.assertRaises(ValueError):
+            json.loads(text)  # JSONC has comments; it must be written verbatim, not parsed as JSON
 
 
 if __name__ == '__main__':
