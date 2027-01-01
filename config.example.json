@@ -12,7 +12,9 @@
     "terminal_font": "nerd-font",
     "solver": "cph-ng",
     "icon_theme": "atom-material",
-    "locale": "zh-cn"
+    "locale": "zh-cn",
+    "language_server": "clangd",
+    "format_style": "webkit"
   },
   "luogu": {
     "username": "",
@@ -24,6 +26,18 @@
     "allowed_origins": [
       "https://www.luogu.com.cn",
       "https://www.luogu.com"
+    ],
+    "timeout_seconds": 300,
+    "selectors": {}
+  },
+  "vjudge": {
+    "username": "",
+    "password": "",
+    "login_url": "https://vjudge.net/",
+    "home_url": "https://vjudge.net/",
+    "allowed_origins": [
+      "https://vjudge.net",
+      "https://cn.vjudge.net"
     ],
     "timeout_seconds": 300,
     "selectors": {}

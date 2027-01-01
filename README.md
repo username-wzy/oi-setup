@@ -28,6 +28,8 @@ Windows 离线竞赛环境安装器（仅支持 Windows x64，不再包含其他
 | `solver` | `cph-ng`（洛谷）、`cph`（经典版） | `cph-ng` | 刷题插件，二选一；分别写入 `cph-ng.*` 或 `cph.language.cpp.*` 设置 |
 | `icon_theme` | `material`、`atom-material`、`none` | `atom-material` | 文件图标主题 |
 | `locale` | `zh-cn`、`en` | `zh-cn` | 界面语言，同时影响启动参数 `--locale` |
+| `language_server` | `clangd` | `clangd` | C++ 语言服务器；配置编译器查询驱动以解析万能头文件 |
+| `format_style` | `webkit`、`llvm`、`google`、`chromium`、`mozilla`、`gnu`、`microsoft`、`file` | `webkit` | C/C++ clang-format 默认格式 |
 
 不论选择哪项，C/C++ 扩展与 Office Viewer 都会安装；编译器统一指向包内 `compiler/bin/g++.exe`，C++ 标准固定 `c++23`，快捷方式与 Companion 使用 27121 端口。
 
@@ -94,6 +96,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action 
 | `luogu.totp_secret` | Base32 原始密钥或完整 `otpauth://` 地址，不是临时六位验证码 |
 | `luogu.timeout_seconds` | 手工验证码与登录等待时间，默认 300 秒 |
 | `luogu.selectors` | 页面变化时可配置 `username`、`username_submit`、`password`、`submit`、`otp`、`otp_submit` CSS 选择器 |
+| `vjudge.username` | VJudge 登录用户名 |
+| `vjudge.password` | VJudge 登录密码 |
+| `vjudge.login_url` / `home_url` | VJudge 登录页和主页，默认官方站点 |
+| `vjudge.allowed_origins` | VJudge 登录允许的来源域名 |
 | `browser.edge_executable` | Edge 不在标准位置时填写本地程序路径 |
 | `proxy.local_yaml` | 本地 YAML，默认 `assets/proxy/config.yaml` |
 | `proxy.subscription_url` | 仅在明确执行 `refresh` 时使用 |

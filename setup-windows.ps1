@@ -1,5 +1,5 @@
 param(
- [ValidateSet('install','resume','update','check','configure','login','browser-open','code-open','proxy-start','proxy-stop','proxy-status','refresh','menu','prepare')]
+ [ValidateSet('install','resume','update','check','configure','login','vjudge-login','browser-open','code-open','proxy-start','proxy-stop','proxy-status','refresh','menu','prepare')]
  [string]$Action='install',
  [string]$Config='',
  [string]$Steps='',

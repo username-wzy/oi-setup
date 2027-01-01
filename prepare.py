@@ -18,6 +18,7 @@ TIMEOUT = 60
 GEO_FILES = ('geoip.dat', 'geosite.dat', 'country.mmdb', 'GeoLite2-ASN.mmdb', 'geoip.metadb')
 VSIX_EXTENSIONS = [
     ('ms-vscode', 'cpptools'),
+    ('llvm-vs-code-extensions', 'vscode-clangd'),
     ('langningchen', 'cph-ng'),
     ('divyanshuagrawal', 'competitive-programming-helper'),
     ('ms-ceintl', 'vscode-language-pack-zh-hans'),
@@ -87,6 +88,13 @@ def _spec_gcc():
                              'upstream_sha256': checksum, 'version': builds['tag_name']})]
 
 
+def _spec_clangd():
+    llvm = release('llvm/llvm-project')
+    url, checksum = asset(llvm, lambda n: n.lower().startswith('clangd-windows') and n.endswith('.zip'))
+    return [('clangd_windows', {'path': 'assets/windows/clangd.zip', 'url': url,
+                                'upstream_sha256': checksum, 'version': llvm['tag_name']})]
+
+
 def _spec_flclash():
     # FlClash v0.9.1 is pinned: proxy.py validates its database schema (user_version 20).
     fl = release('chen08209/FlClash', 'v0.9.1')
@@ -148,7 +156,7 @@ def _spec_geo():
 
 def specifications():
     """Query all upstream metadata in parallel; returns {key: spec} for every Windows resource."""
-    jobs = [_spec_vscode, _spec_gcc, _spec_flclash, _spec_static, _spec_fonts, _spec_yaml, _spec_geo]
+    jobs = [_spec_vscode, _spec_gcc, _spec_clangd, _spec_flclash, _spec_static, _spec_fonts, _spec_yaml, _spec_geo]
     jobs += [functools.partial(_spec_vsix, publisher, name) for publisher, name in VSIX_EXTENSIONS]
     specs = {}
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=6)
@@ -170,6 +178,9 @@ def repair_specs(lock):
     if not lock.get('resources'):
         raise SetupError('No prepared metadata to repair')
     specs = dict(lock['resources'])
+    if 'clangd_windows' not in specs:
+        for key, value in _spec_clangd():
+            specs[key] = value
     for filename in GEO_FILES:
         key = 'geo_' + filename
         if key not in specs:

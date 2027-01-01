@@ -24,6 +24,19 @@ LOCALES = {
     'zh-cn': ('ms-ceintl', 'vscode-language-pack-zh-hans'),
     'en': None,
 }
+LANGUAGE_SERVERS = {
+    'clangd': ('llvm-vs-code-extensions', 'vscode-clangd'),
+}
+FORMAT_STYLES = {
+    'webkit': 'WebKit',
+    'llvm': 'LLVM',
+    'google': 'Google',
+    'chromium': 'Chromium',
+    'mozilla': 'Mozilla',
+    'gnu': 'GNU',
+    'microsoft': 'Microsoft',
+    'file': 'file',
+}
 THEMES = {
     'light-modern': ('Default Light Modern', None),
     'dark-modern': ('Default Dark Modern', None),
@@ -45,6 +58,8 @@ UI_DEFAULTS = {
     'solver': 'cph-ng',
     'icon_theme': 'atom-material',
     'locale': 'zh-cn',
+    'language_server': 'clangd',
+    'format_style': 'webkit',
 }
 UI_CHOICES = {
     'theme': [('light-modern','Light Modern'),('dark-modern','Dark Modern'),('light','Light+'),('dark','Dark+'),
@@ -54,15 +69,20 @@ UI_CHOICES = {
     'solver': [('cph-ng','CPH-NG（洛谷）'),('cph','CPH（经典版）')],
     'icon_theme': [('material','Material Icon Theme'),('atom-material','Atom Material Icons'),('none','无')],
     'locale': [('zh-cn','简体中文'),('en','English')],
+    'language_server': [('clangd','clangd')],
+    'format_style': [('webkit','WebKit'),('llvm','LLVM'),('google','Google'),('chromium','Chromium'),
+                     ('mozilla','Mozilla'),('gnu','GNU'),('microsoft','Microsoft'),('file','遵循 .clang-format')],
 }
 UI_TITLES = {'theme':'颜色主题','editor_font':'编辑器字体','terminal_font':'终端字体',
-             'solver':'刷题插件','icon_theme':'图标主题','locale':'界面语言'}
+             'solver':'刷题插件','icon_theme':'图标主题','locale':'界面语言',
+             'language_server':'C++ 语言服务器','format_style':'clang-format 默认格式'}
 
 
 def ui_options(config):
     ui = config.get('ui') or {}
     tables = {'theme': THEMES, 'editor_font': FONTS, 'terminal_font': FONTS,
-              'solver': SOLVERS, 'icon_theme': ICONS, 'locale': LOCALES}
+              'solver': SOLVERS, 'icon_theme': ICONS, 'locale': LOCALES,
+              'language_server': LANGUAGE_SERVERS, 'format_style': FORMAT_STYLES}
     opts = {}
     for key, default in UI_DEFAULTS.items():
         value = ui.get(key) or default
@@ -75,6 +95,10 @@ def ui_options(config):
 def extensions_for(config):
     ui = ui_options(config)
     result = [('ms-vscode', 'cpptools'), ('cweijan', 'vscode-office')]
+    if ui['language_server'] == 'clangd':
+        pair = LANGUAGE_SERVERS['clangd']
+        if pair not in result:
+            result.append(pair)
     for pair in (SOLVERS[ui['solver']], ICONS[ui['icon_theme']], THEMES[ui['theme']][1], LOCALES[ui['locale']]):
         if pair and pair not in result:
             result.append(pair)
@@ -94,10 +118,11 @@ def code_command(root):
 def install_software(config):
     root = root_path(config)
     require_closed(root/'vscode/Code.exe', profile=root/'code-data')
-    names = ['vscode_windows', 'gcc_windows', 'yaml_wheel', 'flclash', 'companion_edge']
+    names = ['vscode_windows', 'gcc_windows', 'clangd_windows', 'yaml_wheel', 'flclash', 'companion_edge']
     assets = resources(config, names)
     stage_extract(assets['vscode_windows'], root / 'vscode')
     stage_extract(assets['gcc_windows'], root / 'compiler', True)
+    stage_extract(assets['clangd_windows'], root / 'clangd', True)
     stage_extract(assets['flclash'], root / 'flclash')
     # PyYAML's pure Python loader is sufficient; never install global packages.
     vendor = BASE / 'lib' / 'vendor'
@@ -147,6 +172,14 @@ def import_profile(config):
     settings['workbench.colorTheme'] = THEMES[ui['theme']][0]
     settings['editor.fontFamily'] = FONTS[ui['editor_font']]
     settings['terminal.integrated.fontFamily'] = FONTS[ui['terminal_font']]
+    format_style = FORMAT_STYLES[ui['format_style']]
+    settings['C_Cpp.clang_format_fallbackStyle'] = format_style
+    settings['C_Cpp.clang_format_style'] = format_style
+    if ui['language_server'] == 'clangd':
+        settings['clangd.path'] = str(root/'clangd/bin/clangd.exe')
+        settings['clangd.arguments'] = ['--header-insertion=iwyu', '--query-driver=*']
+        settings['clangd.fallbackFlags'] = ['-std=c++23']
+        settings['clangd.format.style'] = format_style
     if ui['icon_theme'] == 'none':
         settings.pop('workbench.iconTheme', None); settings.pop('workbench.productIconTheme', None)
     elif ui['icon_theme'] == 'material':

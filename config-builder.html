@@ -38,6 +38,8 @@
   .options{display:grid;gap:8px;}
   .options.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
   .options.cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .options label{display:grid;gap:4px;color:#344054;font-size:12px;font-weight:600;}
+  .options input{width:100%;border:1px solid var(--ui-border);border-radius:8px;padding:7px 9px;font:inherit;color:var(--ui-text);background:#fff;}
   .option .font-sample{font-size:15px;}
   .option{
     display:flex;align-items:center;gap:8px;width:100%;text-align:left;cursor:pointer;
@@ -268,6 +270,29 @@
           <div class="section-head"><h2>界面语言</h2><span>--locale</span></div>
           <div class="options cols-2" id="opt-locale"></div>
         </div>
+        <div class="section">
+          <div class="section-head"><h2>C++ 语言服务器</h2><span>clangd</span></div>
+          <div class="options" id="opt-language_server"></div>
+        </div>
+        <div class="section">
+          <div class="section-head"><h2>clang-format 格式</h2><span>format.style</span></div>
+          <div class="options cols-2" id="opt-format_style"></div>
+        </div>
+        <div class="section">
+          <div class="section-head"><h2>安装与代理</h2><span>可选配置</span></div>
+          <div class="options">
+            <label>安装目录 <input id="cfg-root" type="text" value="%LOCALAPPDATA%/OI-Setup"></label>
+            <label>Edge 程序（留空使用系统 Edge） <input id="cfg-edge" type="text"></label>
+            <label>代理订阅地址 <input id="cfg-subscription" type="password"></label>
+            <label>代理本地 YAML <input id="cfg-local-yaml" type="text" value="assets/proxy/config.yaml"></label>
+            <label>代理测试网址 <input id="cfg-test-url" type="text" value="https://www.luogu.com.cn/"></label>
+            <label>洛谷用户名 <input id="cfg-luogu-user" type="text"></label>
+            <label>洛谷密码 <input id="cfg-luogu-password" type="password"></label>
+            <label>洛谷 TOTP 原始密钥 <input id="cfg-luogu-totp" type="password"></label>
+            <label>VJudge 用户名 <input id="cfg-vjudge-user" type="text"></label>
+            <label>VJudge 密码 <input id="cfg-vjudge-password" type="password"></label>
+          </div>
+        </div>
         <div class="toolbar">
           <button class="btn primary" id="btn-copy-ui">复制 ui 配置</button>
           <button class="btn" id="btn-copy-all">复制完整 config.json</button>
@@ -325,49 +350,78 @@
     "en":    {label:"English", sub:"不安装语言包"}
   };
 
+  var LANGUAGE_SERVERS = {
+    "clangd": {label:"clangd", sub:"支持万能头文件与 C++23"}
+  };
+
+  var FORMAT_STYLES = {
+    "webkit": {label:"WebKit", sub:"默认格式"},
+    "llvm": {label:"LLVM", sub:"LLVM 风格"},
+    "google": {label:"Google", sub:"Google 风格"},
+    "chromium": {label:"Chromium", sub:"Chromium 风格"},
+    "mozilla": {label:"Mozilla", sub:"Mozilla 风格"},
+    "gnu": {label:"GNU", sub:"GNU 风格"},
+    "microsoft": {label:"Microsoft", sub:"Microsoft 风格"},
+    "file": {label:"遵循 .clang-format", sub:"优先读取项目配置"}
+  };
+
   var DEFAULTS = {
     theme:"after-dark",
     editor_font:"sf-mono",
     terminal_font:"nerd-font",
     solver:"cph-ng",
     icon_theme:"atom-material",
-    locale:"zh-cn"
+    locale:"zh-cn",
+    language_server:"clangd",
+    format_style:"webkit"
   };
 
   var state = Object.assign({}, DEFAULTS);
 
   function buildConfig(){
+    var value = function(id){ var el=document.getElementById(id); return el ? el.value : ""; };
     return {
-      root: "%LOCALAPPDATA%/OI-Setup",
+      root: value("cfg-root") || "%LOCALAPPDATA%/OI-Setup",
       profile: "profile.code-profile",
       resources_manifest: "resources.lock.json",
-      browser: { edge_executable: "", companion_port: 27121 },
+      browser: { edge_executable: value("cfg-edge"), companion_port: 27121 },
       ui: {
         theme: state.theme,
         editor_font: state.editor_font,
         terminal_font: state.terminal_font,
         solver: state.solver,
         icon_theme: state.icon_theme,
-        locale: state.locale
+        locale: state.locale,
+        language_server: state.language_server,
+        format_style: state.format_style
       },
       luogu: {
-        username: "",
+        username: value("cfg-luogu-user"),
         uid: "",
-        password: "",
-        totp_secret: "",
+        password: value("cfg-luogu-password"),
+        totp_secret: value("cfg-luogu-totp"),
         login_url: "https://www.luogu.com.cn/auth/login",
         home_url: "https://www.luogu.com.cn/",
         allowed_origins: ["https://www.luogu.com.cn", "https://www.luogu.com"],
         timeout_seconds: 300,
         selectors: {}
       },
+      vjudge: {
+        username: value("cfg-vjudge-user"),
+        password: value("cfg-vjudge-password"),
+        login_url: "https://vjudge.net/",
+        home_url: "https://vjudge.net/",
+        allowed_origins: ["https://vjudge.net", "https://cn.vjudge.net"],
+        timeout_seconds: 300,
+        selectors: {}
+      },
       proxy: {
-        local_yaml: "assets/proxy/config.yaml",
-        subscription_url: "",
+        local_yaml: value("cfg-local-yaml") || "assets/proxy/config.yaml",
+        subscription_url: value("cfg-subscription"),
         flclash_data: "%APPDATA%/com.follow/clash",
         mixed_port: 17890,
         test_connectivity: true,
-        test_url: "https://www.luogu.com.cn/"
+        test_url: value("cfg-test-url") || "https://www.luogu.com.cn/"
       }
     };
   }
@@ -446,6 +500,18 @@
     Object.keys(LOCALES).forEach(function(id){
       var s = LOCALES[id];
       localeBox.appendChild(makeOption("locale", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
+    });
+
+    var serverBox = document.getElementById("opt-language_server");
+    Object.keys(LANGUAGE_SERVERS).forEach(function(id){
+      var s = LANGUAGE_SERVERS[id];
+      serverBox.appendChild(makeOption("language_server", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
+    });
+
+    var formatBox = document.getElementById("opt-format_style");
+    Object.keys(FORMAT_STYLES).forEach(function(id){
+      var s = FORMAT_STYLES[id];
+      formatBox.appendChild(makeOption("format_style", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
     });
   }
 
@@ -534,8 +600,16 @@
   document.getElementById("btn-download").addEventListener("click", downloadConfig);
   document.getElementById("btn-reset").addEventListener("click", function(){
     state = Object.assign({}, DEFAULTS);
+    ["cfg-root","cfg-edge","cfg-subscription","cfg-local-yaml","cfg-test-url","cfg-luogu-user","cfg-luogu-password","cfg-luogu-totp","cfg-vjudge-user","cfg-vjudge-password"].forEach(function(id){
+      var el=document.getElementById(id); if(el) el.value = id === "cfg-root" ? "%LOCALAPPDATA%/OI-Setup" : id === "cfg-local-yaml" ? "assets/proxy/config.yaml" : id === "cfg-test-url" ? "https://www.luogu.com.cn/" : "";
+    });
     render();
     toast("已恢复默认配置");
+  });
+
+  ["cfg-root","cfg-edge","cfg-subscription","cfg-local-yaml","cfg-test-url","cfg-luogu-user","cfg-luogu-password","cfg-luogu-totp","cfg-vjudge-user","cfg-vjudge-password"].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.addEventListener("input", render);
   });
 
   buildOptions();

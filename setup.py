@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
 from common import *
 from environment import (extensions_for, ui_options, UI_CHOICES, UI_DEFAULTS, UI_TITLES,
                          install_software, import_profile, install_fonts, verify_compiler)
-from browser import install_companion, login_luogu, open_normal, edge_executable
+from browser import install_companion, login_luogu, login_vjudge, open_normal, edge_executable
 import proxy
 
 
@@ -26,12 +26,14 @@ STEPS = [
     ('shortcuts', '桌面快捷方式与 OI Control 控制目录'),
     ('proxy', '代理配置与启动（FlClash / TUN）'),
     ('login', '洛谷网页登录（需先在 config.json 填写账号）'),
+    ('vjudge-login', 'VJudge 网页登录（需先在 config.json 填写账号）'),
 ]
 STEP_KEYS = [key for key, _ in STEPS]
 
 
 def required(config):
     names = ['vscode_windows', 'gcc_windows', 'sfmono', 'jetbrains', 'nerdfont', 'yaml_wheel']
+    names += ['clangd_windows']
     names += ['geo_' + name for name in ('geoip.dat', 'geosite.dat', 'country.mmdb', 'GeoLite2-ASN.mmdb', 'geoip.metadb')]
     names += ['python_windows', 'flclash', 'companion_edge']
     names += ['vsix_' + name + '_' + ('win32-x64' if name == 'cpptools' else 'universal')
@@ -99,7 +101,7 @@ def shortcuts(config):
                     '--load-extension=' + str(root/'competitive-companion'), config['luogu']['home_url']]
     items = [('VS Code OI', code, code_args), ('Luogu', browser, browser_args)]
     for title, command in [('Proxy Start', 'proxy-start'), ('Proxy Stop', 'proxy-stop'), ('Proxy Status', 'proxy-status'),
-                           ('Luogu Login', 'login'), ('OI Control', 'menu')]:
+                           ('Luogu Login', 'login'), ('VJudge Login', 'vjudge-login'), ('OI Control', 'menu')]:
         items.append((title, python, [str(control/'setup.py'), command, '--config', str(control/'config.json')]))
     plan = root/'shortcuts.json'
     write_json(plan, [{'name': name, 'target': str(exe), 'arguments': subprocess.list2cmdline(args), 'directory': str(root)}
@@ -123,9 +125,13 @@ def configure(config, path):
     account['uid'] = input('洛谷 UID（建议填写，用于核对账号；留空保留）：').strip() or account.get('uid', '')
     account['password'] = getpass.getpass('洛谷密码（留空保留）：') or account['password']
     account['totp_secret'] = getpass.getpass('TOTP 原始密钥或 otpauth 地址（留空保留）：') or account['totp_secret']
+    vjudge = config.setdefault('vjudge', {})
+    vjudge['username'] = input('VJudge 用户名（留空保留）：').strip() or vjudge.get('username', '')
+    vjudge['password'] = getpass.getpass('VJudge 密码（留空保留）：') or vjudge.get('password', '')
     config['proxy']['subscription_url'] = getpass.getpass('代理订阅地址（留空保留）：') or config['proxy']['subscription_url']
     ui = config.setdefault('ui', {})
-    for key in ('theme', 'editor_font', 'terminal_font', 'solver', 'icon_theme', 'locale'):
+    for key in ('theme', 'editor_font', 'terminal_font', 'solver', 'icon_theme', 'locale',
+                'language_server', 'format_style'):
         current = ui.get(key) or UI_DEFAULTS[key]
         print('\n' + UI_TITLES[key] + '（当前：' + current + '）')
         for i, (value, label) in enumerate(UI_CHOICES[key], 1):
@@ -227,9 +233,9 @@ def select_steps():
 
 def menu(config):
     options = {'1': proxy.start, '2': proxy.stop, '3': proxy.status, '4': login_luogu,
-               '5': open_code, '6': open_normal, '7': proxy.refresh}
+               '5': open_code, '6': open_normal, '7': proxy.refresh, '9': login_vjudge}
     lines = ['1 启动代理 / TUN', '2 停止代理', '3 检查代理状态', '4 洛谷登录',
-             '5 打开 VS Code OI', '6 打开洛谷', '7 联网刷新订阅']
+             '5 打开 VS Code OI', '6 打开洛谷', '7 联网刷新订阅', '9 VJudge 登录']
     if (BASE/'prepare.py').is_file():
         options['8'] = update_command
         lines.append('8 检查并更新软件资源（联网）')
@@ -242,10 +248,10 @@ def menu(config):
 def main():
     parser = argparse.ArgumentParser(description='OI 本地环境安装与控制（Windows x64）')
     parser.add_argument('command', nargs='?', default='install',
-                        choices=['install', 'resume', 'update', 'check', 'configure', 'login', 'browser-open',
+                        choices=['install', 'resume', 'update', 'check', 'configure', 'login', 'vjudge-login', 'browser-open',
                                  'code-open', 'proxy-start', 'proxy-stop', 'proxy-status', 'refresh', 'menu'])
     parser.add_argument('--config', default=str(BASE/'config.json'))
-    parser.add_argument('--steps', help='software,profile,fonts,browser,compiler,shortcuts,proxy,login（跳过交互选择与更新询问）')
+    parser.add_argument('--steps', help='software,profile,fonts,browser,compiler,shortcuts,proxy,login,vjudge-login（跳过交互选择与更新询问）')
     args = parser.parse_args()
     if os.name != 'nt':
         raise SetupError('This package supports Windows x64 only')
@@ -261,6 +267,7 @@ def main():
     root = root_path(config)
     os.environ['PATH'] = str(root/'compiler/bin') + os.pathsep + os.environ.get('PATH', '')
     commands = {'configure': lambda: configure(config, config_path), 'login': lambda: login_luogu(config),
+                'vjudge-login': lambda: login_vjudge(config),
                 'browser-open': lambda: open_normal(config), 'code-open': lambda: open_code(config),
                 'proxy-start': lambda: proxy.start(config), 'proxy-stop': lambda: proxy.stop(config),
                 'proxy-status': lambda: proxy.status(config), 'refresh': lambda: proxy.refresh(config),
@@ -270,7 +277,7 @@ def main():
         print(json.dumps(result or {'done': True}, ensure_ascii=False, indent=2)); return 0
     tasks = {'software': install_software, 'profile': import_profile, 'fonts': install_fonts,
              'browser': install_companion, 'compiler': verify_compiler, 'shortcuts': shortcuts,
-             'proxy': proxy.start, 'login': login_luogu}
+             'proxy': proxy.start, 'login': login_luogu, 'vjudge-login': login_vjudge}
     report_path = root/'setup-report.json'
     report = read_json(report_path) if report_path.exists() else {'steps': {}}
     if args.steps:

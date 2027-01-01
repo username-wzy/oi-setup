@@ -270,3 +270,42 @@ def login_luogu(config):
     # Reopen the same persistent profile without a debugging endpoint.
     open_normal(config, account['home_url'])
     return result
+
+
+def login_vjudge(config):
+    account = config.setdefault('vjudge', {})
+    if not all(account.get(k) for k in ('username', 'password')):
+        raise SetupError('Fill vjudge.username and vjudge.password in local config.json; no login attempted')
+    session = EdgeSession(config)
+    deadline = time.monotonic() + account.get('timeout_seconds', 300)
+    try:
+        session.navigate(account.get('login_url', 'https://vjudge.net'))
+        while time.monotonic() < deadline:
+            origin = session.evaluate('location.origin')
+            allowed = account.get('allowed_origins', ['https://vjudge.net', 'https://cn.vjudge.net'])
+            if origin not in allowed:
+                if origin not in ('null', 'about:blank'):
+                    raise SetupError('VJudge login navigated outside configured VJudge origins')
+            payload = json.dumps(account)
+            state = session.evaluate('(()=>{' + VISIBLE_HELPERS + 'const a=' + payload + ''';const s=a.selectors||{};
+    const u=select(s.username||'#login-username,input[name=username],input[name=account],input[placeholder*=用户名],input[placeholder*=User]');
+    const p=select(s.password||'#login-password,input[type=password]');
+    const b=select(s.submit||'.login-btn,.login-button,button[type=submit]')||buttons.find(b=>/^(登录|Login|Sign in)$/i.test(b.textContent.trim()));
+    return {kind:u&&p?'form':document.body?.innerText?.includes(a.username)?'signed-in':'manual',username:u?true:false,password:p?true:false,submit:b?true:false};})()''')
+            if state and state.get('kind') == 'signed-in':
+                break
+            if state and state.get('kind') == 'form':
+                result = session.evaluate('(()=>{' + VISIBLE_HELPERS + 'const a=' + payload + ''';const s=a.selectors||{};
+    const u=select(s.username||'#login-username,input[name=username],input[name=account],input[placeholder*=用户名],input[placeholder*=User]');
+    const p=select(s.password||'#login-password,input[type=password]');
+    const b=select(s.submit||'.login-btn,.login-button,button[type=submit]')||buttons.find(x=>/^(登录|Login|Sign in)$/i.test(x.textContent.trim()));
+    if(!u||!p||!b)return 'unrecognized';set(u,a.username);set(p,a.password);b.click();return 'submitted';})()''')
+                if result == 'submitted':
+                    time.sleep(1)
+            time.sleep(.8)
+        else:
+            raise SetupError('VJudge login was not verified before timeout')
+    finally:
+        session.close()
+    open_normal(config, account.get('home_url', 'https://vjudge.net'))
+    return {'account_verified': True, 'username': account['username']}
