@@ -12,6 +12,7 @@ linux-debs-plan.json
 # 大体积二进制资源与打包产物（随 Release 发布）
 assets/
 *.zip
+dist/
 
 # 运行时与缓存
 .runtime/

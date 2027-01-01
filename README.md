@@ -157,6 +157,24 @@ python prepare.py --check-updates
 
 轻量脚本包不含二进制资源，需先用系统 Python 3.8+ 执行 `python prepare.py` 补齐资源。`setup-windows.ps1 -Action prepare` 在缺少私有 Python 时会自动回退系统 Python 3；`install`、`resume` 等安装动作仍需完整资源。完整离线包可直接安装。
 
+## 打包发布（维护者）
+
+仓库只跟踪脚本和清单，`assets/` 与打包产物不入库。维护者机器上 `assets/` 已备齐后，在仓库根目录执行：
+
+```powershell
+python package.py                         # 同时生成两种包，输出到 dist/
+python package.py --output D:/oi-release  # 指定输出目录
+python package.py --offline-only          # 只生成 oi-setup-offline.zip
+python package.py --scripts-only          # 只生成 oi-setup-scripts.zip
+```
+
+脚本先按 `resources.lock.json` 逐个核对本地资源的大小与 SHA-256，再收集文件、写入 ZIP，最后检查压缩包 CRC、条目清单与 `config.example.json` 凭据为空；任一步失败直接退出，不会覆盖旧包。
+
+- `oi-setup-offline.zip`：安装器、文档与全部 `assets/`；`oi-setup-scripts.zip`：不含二进制资源，另附 `assets/proxy/README.md`；输出目录同时写入 `SHA256SUMS.txt`。
+- 相同输入重复打包得到逐字节相同的 ZIP 与哈希（固定时间戳与权限、条目排序、`assets/` 原样存储不压缩）。
+- **不会**打包 `config.json`、`assets/proxy/config.yaml`、`assets/proxy/providers/`、`.git`、`.github/`、`tests/`、`__pycache__/`、`.runtime/`、`control/`、报告与备份文件，以及 `package.py` 自身。
+- 打包前做 Python 语法检查；装有 Node.js 时同时用 `node --check` 校验 `config-builder.html` 的内联脚本。
+
 ## 报告与恢复
 
 每步结果写入安装目录 `setup-report.json`，状态为 `passed` / `needs_attention`。组件顺序为 `software,profile,fonts,browser,compiler,shortcuts,proxy,login`；配合 `-Steps` 可任意勾选执行，独立步骤失败后继续其他步骤，最终有失败时返回非零退出码。

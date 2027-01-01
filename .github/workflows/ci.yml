@@ -26,7 +26,7 @@ jobs:
       - name: Compile Python and validate JSON
         shell: pwsh
         run: |
-          python -m compileall -q setup.py prepare.py lib tests
+          python -m compileall -q setup.py prepare.py package.py lib tests
           python -c "import json; [json.load(open(p, encoding='utf-8')) for p in ['config.example.json', 'resources.lock.json']]"
       - name: Parse PowerShell scripts
         shell: pwsh
