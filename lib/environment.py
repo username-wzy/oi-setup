@@ -187,6 +187,35 @@ def update_path(root):
     ctypes.windll.user32.SendMessageTimeoutW(0xffff, 0x001a, 0, 'Environment', 2, 2000, ctypes.byref(result))
 
 
+MINGW_ARCH = 'x86_64-w64-mingw32'
+
+
+def clangd_include_dirs(compiler_root):
+    """Bundled MinGW header search dirs (newest toolchain version only)."""
+    base = Path(compiler_root)
+    cxx = sorted((p for p in (base/'include'/'c++').glob('*') if p.is_dir()), reverse=True)
+    gcc = sorted((p for p in (base/'lib'/'gcc'/MINGW_ARCH).glob('*') if p.is_dir()), reverse=True)
+    candidates = []
+    for version in cxx[:1]:
+        candidates += [version, version/MINGW_ARCH, version/'backward']
+    for version in gcc[:1]:
+        candidates += [version/'include', version/'include-fixed']
+    candidates.append(base/MINGW_ARCH/'include')
+    return [str(p) for p in candidates if p.is_dir()]
+
+
+def clangd_fallback_flags(ui, compiler_root):
+    """Flags clangd uses for its fallback command when no compile_commands.json exists.
+
+    The fallback command is a plain clang targeting MSVC, so --query-driver never
+    fires and the bundled MinGW headers stay invisible; -isystem entries point it
+    at them explicitly, and --target keeps macro/ABI semantics aligned with g++.
+    """
+    flags = ['-std=' + ui['cpp_standard'], '--target=' + MINGW_ARCH]
+    flags += [flag for directory in clangd_include_dirs(compiler_root) for flag in ('-isystem', directory)]
+    return flags
+
+
 def profile_settings_for(config, profile, root):
     """Return (settings, ui) written into VS Code user settings for this config."""
     settings = json.loads(json.loads(profile['settings'])['settings'])
@@ -204,7 +233,7 @@ def profile_settings_for(config, profile, root):
     if ui['language_server'] == 'clangd':
         settings['clangd.path'] = str(root/'clangd/bin/clangd.exe')
         settings['clangd.arguments'] = ['--header-insertion=iwyu', '--query-driver=*']
-        settings['clangd.fallbackFlags'] = ['-std=' + ui['cpp_standard']]
+        settings['clangd.fallbackFlags'] = clangd_fallback_flags(ui, root/'compiler')
         settings['clangd.format.style'] = format_style
     if ui['icon_theme'] == 'none':
         settings.pop('workbench.iconTheme', None); settings.pop('workbench.productIconTheme', None)

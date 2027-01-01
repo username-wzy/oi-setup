@@ -28,7 +28,7 @@ Windows 离线竞赛环境安装器（仅支持 Windows x64，不再包含其他
 | `solver` | `cph-ng`（洛谷）、`cph`（经典版） | `cph-ng` | 刷题插件，二选一；分别写入 `cph-ng.*` 或 `cph.language.cpp.*` 设置 |
 | `icon_theme` | `material`、`atom-material`、`none` | `atom-material` | 文件图标主题 |
 | `locale` | `zh-cn`、`en` | `zh-cn` | 界面语言，同时影响启动参数 `--locale` |
-| `language_server` | `clangd` | `clangd` | C++ 语言服务器；配置编译器查询驱动以解析万能头文件 |
+| `language_server` | `clangd` | `clangd` | C++ 语言服务器；`fallbackFlags` 显式指向包内 MinGW 头文件并锁定 mingw 目标，无 `compile_commands.json` 时也能解析 `bits/stdc++.h` 万能头 |
 | `format_style` | `webkit`、`llvm`、`google`、`chromium`、`mozilla`、`gnu`、`microsoft`、`file` | `webkit` | C/C++ clang-format 默认格式 |
 | `cpp_standard` | `c++23`、`c++20`、`c++17`、`c++14`、`c++11` | `c++23` | C++ 语言标准；统一写入 `C_Cpp.default.cppStandard`、clangd `fallbackFlags`、CPH/CPH-NG 编译参数与编译器验证 |
 | `bold_font` | `true`、`false` | `true` | 是否加粗编辑器字体；写入 `editor.fontWeight`（`bold` / `normal`） |

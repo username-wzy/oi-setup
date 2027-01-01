@@ -1,5 +1,6 @@
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -109,7 +110,7 @@ class ConfigOptionsTests(unittest.TestCase):
         self.assertEqual(settings['workbench.colorTheme'], 'Tokyo Night')
         self.assertEqual(settings['C_Cpp.default.cppStandard'], 'c++17')
         self.assertEqual(settings['editor.fontWeight'], 'normal')
-        self.assertEqual(settings['clangd.fallbackFlags'], ['-std=c++17'])
+        self.assertEqual(settings['clangd.fallbackFlags'], ['-std=c++17', '--target=x86_64-w64-mingw32'])
         self.assertEqual(settings['C_Cpp.clang_format_style'], 'Google')
         self.assertEqual(settings['cph.language.cpp.Command'], compiler)
         self.assertEqual(settings['cph.language.cpp.Args'], '-O2 -std=c++17 -Wall')
@@ -126,7 +127,31 @@ class ConfigOptionsTests(unittest.TestCase):
         self.assertEqual(settings['C_Cpp.default.cppStandard'], 'c++20')
         self.assertEqual(settings['editor.fontWeight'], 'bold')
         self.assertEqual(settings['cph-ng.languages.cppCompilerArgs'], '-O2 -std=c++20 -Wall')
-        self.assertEqual(settings['clangd.fallbackFlags'], ['-std=c++20'])
+        self.assertEqual(settings['clangd.fallbackFlags'], ['-std=c++20', '--target=x86_64-w64-mingw32'])
+
+    def test_clangd_fallback_flags_point_at_bundled_mingw_headers(self):
+        config = example_config()
+        config['ui']['cpp_standard'] = 'c++23'
+        profile = json.loads((ROOT / 'profile.code-profile').read_text(encoding='utf-8-sig'))
+        with tempfile.TemporaryDirectory() as folder:
+            compiler = Path(folder) / 'compiler'
+            version = compiler / 'include' / 'c++' / '16.2.0'
+            arch = 'x86_64-w64-mingw32'
+            (version / arch / 'bits').mkdir(parents=True)
+            (version / 'backward').mkdir(parents=True)
+            (compiler / 'lib' / 'gcc' / arch / '16.2.0' / 'include').mkdir(parents=True)
+            (compiler / 'lib' / 'gcc' / arch / '16.2.0' / 'include-fixed').mkdir(parents=True)
+            (compiler / arch / 'include').mkdir(parents=True)
+
+            settings, _ = profile_settings_for(config, profile, Path(folder))
+
+        expected = ['-std=c++23', '--target=x86_64-w64-mingw32', '-isystem',
+                    str(version), '-isystem', str(version / 'x86_64-w64-mingw32'),
+                    '-isystem', str(version / 'backward'),
+                    '-isystem', str(compiler / 'lib' / 'gcc' / arch / '16.2.0' / 'include'),
+                    '-isystem', str(compiler / 'lib' / 'gcc' / arch / '16.2.0' / 'include-fixed'),
+                    '-isystem', str(compiler / arch / 'include')]
+        self.assertEqual(settings['clangd.fallbackFlags'], expected)
 
     def test_profile_keybindings_keep_jsonc_comments(self):
         profile = json.loads((ROOT / 'profile.code-profile').read_text(encoding='utf-8-sig'))

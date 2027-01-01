@@ -59,3 +59,11 @@
 - 安装器展示：`setup.py` 的 `offer_update` 与 `update_command` 打印 `未检查 xxx：GitHub 匿名 API 配额已用尽（60 次/小时，按出口 IP 计算），预计 HH:MM 重置`；有更新项照常询问，没有更新项时说明“已检查的项目均为最新；未检查的项目继续使用本地版本”；`update` 命令返回值新增 `skipped`。
 - 验证：21 项单元测试通过（新增 4 项：304 复用缓存正文并发送 `If-None-Match`、`403` 限流识别、限流上游仅跳过不中止、`--check-updates` 输出 `skipped`）。本机实测：连续检查两次后缓存 6 条；带缓存再查 6 个 GitHub API 中 5 个返回 `304`、1 个因出口 IP 轮换触发 `403`，结果 `skipped` 只列出 `flclash` 与重置时间，其余 25 项（含全部 Marketplace 扩展、VS Code、PyPI）照常比较并报告更新。
 - 说明：本方案不引入任何 token；首次检查（无缓存）仍消耗 6 次配额，若同一出口 IP 已耗尽需等重置后再查。
+
+## 2027-01-01（clangd 解析万能头修复）
+
+- 现象：WinLibs 自带 `bits/stdc++.h`（g++ 直接编译通过），但编辑器里 clangd 报 `'bits/stdc++.h' file not found` 及大量未定义符号。
+- 根因：没有 `compile_commands.json` 时 clangd 用内置回退命令（普通 clang、默认 MSVC 目标），`--query-driver` 只对真实编译命令生效，因此完全看不到 MinGW 头文件目录；且回退命令也不知道 `-std=c++23`。
+- 修复：`lib/environment.py` 新增 `clangd_include_dirs()`（扫描包内编译器 `include/c++/<版本>`、`lib/gcc/x86_64-w64-mingw32/<版本>/include(+include-fixed)`、`x86_64-w64-mingw32/include`，仅取最新版本目录，编译器未安装时返回空）与 `clangd_fallback_flags()`：`clangd.fallbackFlags = ['-std=<标准>', '--target=x86_64-w64-mingw32', '-isystem', <目录>, ...]`。`--query-driver=*` 保留，用于 CPH-NG 等生成真实编译命令的场景。
+- 虚拟机实测：`clangd --check` 用回退模拟（clang 驱动 + 上述 flags）对 `#include <bits/stdc++.h>` 解析 0 错误、目标三元组变为 `x86_64-w64-windows-gnu`；不加 flags 复现 4 错误。编辑器需重启 clangd（`clangd: Restart language server`）或重开 VS Code 生效。
+- 验证：22 项单元测试通过（新增 `clangd.fallbackFlags` 含 `--target` 与 `-isystem` 目录清单的断言）。已知限制：若日后升级 GCC 大版本，`include/c++/<版本>` 路径变化，需重新执行 profile 步骤刷新 settings。
