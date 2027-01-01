@@ -89,7 +89,7 @@ def _spec_gcc():
 
 
 def _spec_clangd():
-    llvm = release('llvm/llvm-project')
+    llvm = release('clangd/clangd')
     url, checksum = asset(llvm, lambda n: n.lower().startswith('clangd-windows') and n.endswith('.zip'))
     return [('clangd_windows', {'path': 'assets/windows/clangd.zip', 'url': url,
                                 'upstream_sha256': checksum, 'version': llvm['tag_name']})]
@@ -179,8 +179,12 @@ def repair_specs(lock):
         raise SetupError('No prepared metadata to repair')
     specs = dict(lock['resources'])
     if 'clangd_windows' not in specs:
-        for key, value in _spec_clangd():
-            specs[key] = value
+        specs['clangd_windows'] = {
+            'path': 'assets/windows/clangd.zip',
+            'url': 'https://github.com/clangd/clangd/releases/download/23.1.0/clangd-windows-23.1.0.zip',
+            'upstream_sha256': '23412a240756a162e7b98a282f36aa2a23a88db5ce16a0cbc4fef7253768c810',
+            'version': '23.1.0',
+        }
     for filename in GEO_FILES:
         key = 'geo_' + filename
         if key not in specs:
@@ -191,9 +195,10 @@ def repair_specs(lock):
         target = 'win32-x64' if name == 'cpptools' else 'universal'
         key = 'vsix_' + name + '_' + target
         if key not in specs:
-            url, checksum, version = gallery(publisher, name, target)
             specs[key] = {'path': 'assets/vsix/' + name + '-' + target + '.vsix',
-                          'url': url, 'upstream_sha256': checksum, 'version': version}
+                          'url': 'https://marketplace.visualstudio.com/_apis/public/gallery/publishers/' +
+                                 publisher + '/vsextensions/' + name + '/latest/vspackage',
+                          'upstream_sha256': None, 'version': None}
     return specs
 
 

@@ -347,7 +347,10 @@ def main():
     if any(k not in tasks for k in selected):
         raise SetupError('Unknown install step')
     if args.command == 'install' and not args.steps:
-        offer_missing_resources(config)
+        if not offer_missing_resources(config):
+            missing = missing_resource_details(config)
+            if missing:
+                raise SetupError('Required local resources remain unavailable:\n' + '\n'.join(missing))
         offer_update()
     print('检查本地安装资源；不会隐式下载缺失项。', flush=True)
     check(config)

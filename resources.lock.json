@@ -40,6 +40,13 @@
       "sha256": "d5dbafc4a170e762ca6143151ec918fb9e2c72736fb14cd704abebc6bdd5276a",
       "bytes": 273613326
     },
+    "clangd_windows": {
+      "path": "assets/windows/clangd.zip",
+      "url": "https://github.com/clangd/clangd/releases/download/23.1.0/clangd-windows-23.1.0.zip",
+      "upstream_sha256": "23412a240756a162e7b98a282f36aa2a23a88db5ce16a0cbc4fef7253768c810",
+      "version": "23.1.0",
+      "sha256": "23412a240756a162e7b98a282f36aa2a23a88db5ce16a0cbc4fef7253768c810"
+    },
     "sfmono": {
       "path": "assets/fonts/sfmono.zip",
       "url": "https://codeload.github.com/supercomputra/SF-Mono-Font/zip/1409ae79074d204c284507fef9e479248d5367c1",

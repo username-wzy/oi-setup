@@ -53,7 +53,7 @@ VS Code / 扩展后台更新、Git 自动拉取、遥测和内置 AI 功能默�
 3. 双击 `install-windows.cmd`。脚本会：
    - 交互列出 8 个可安装组件（`software`、`compiler`、`profile`、`fonts`、`browser`、`shortcuts`、`proxy`、`login`），输入编号用逗号分隔选择，**直接回车 = 全部安装**，输入 `0` 或 `n` 取消；不选 `proxy`、`login` 时不会启动代理或尝试登录。
    - 在安装前联网**检查软件更新**：仅查询上游版本号；检查失败（离线）或没有新版本时不会下载任何东西，直接按本地版本安装；只有发现新版本时才询问是否联网同步更新，默认 `N`。
-   - 若这是轻量脚本包且本地资源缺失，安装前会先列出缺失项并询问是否按固定清单联网下载，默认 `N`；拒绝下载后会继续本地校验并明确报告缺失，不会在安装过程中隐式下载。
+   - 若这是轻量脚本包且本地资源缺失，安装前会先列出缺失项并询问是否按固定清单联网下载，默认 `N`；拒绝下载或下载失败会明确报告缺失并退出，不会在安装过程中隐式下载。
    - 随后按所选组件顺序执行；普通步骤使用当前用户，代理服务和 TUN 会要求管理员（UAC）。
 4. 完成后从桌面 `VS Code OI` 打开编辑器；代理、登录、菜单由 `OI Control` 等快捷方式管理。
 
@@ -134,7 +134,7 @@ Edge 的 Companion 每次由 `Luogu` 专用快捷方式加载本地扩展目录�
 本包 VS Code 1.142.0 是准备时官方稳定通道返回的版本。离线安装固定版本；之后发布更新时，先联网更新资源，再离线安装。`prepare` 会查询上游最新稳定版；FlClash 固定 v0.9.1、私有 Python 固定 3.12.10、Edge 扩展 CRX 使用固定 `prodversion=155.0.0.0`，这三项为兼容适配而锁定，不会随 `prepare` 升级。
 
 **运行安装脚本时的自动检查**：`install`（交互模式）开始前会调用 `prepare.py --check-updates` 只查询版本。检查失败或没有新版本时不下载、不更新；发现新版本时列出变更并询问 `是否联网同步更新以上项目？[y/N]`，选 `y` 才执行 `prepare` 下载。`-Steps` 非交互模式跳过该询问。
-轻量脚本包在交互安装前另行检测缺失资源；缺失时询问是否执行 `prepare.py --repair` 按固定清单补齐资源，拒绝或下载失败不会隐式下载或继续伪装为完整离线包。
+轻量脚本包在交互安装前另行检测缺失资源；缺失时询问是否执行 `prepare.py --repair` 按固定清单补齐资源，拒绝或下载失败会退出，不会隐式下载或继续伪装为完整离线包。
 
 下列命令需要完整包自带的私有 Python；轻量脚本包缺少该资源时，`setup-windows.ps1` 会自动回退到系统 Python 3，也可直接执行 `python prepare.py`（或 `py -3 prepare.py`）。
 
@@ -149,7 +149,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\setup-windows.ps1 -Action 
 python prepare.py --check-updates
 ```
 
-清单记录来源、版本、大小、SHA-256。优先使用上游公布的摘要；上游未公布摘要时，以本次下载摘要核对后续文件完整性。GitHub API 限流时等待恢复，或使用 `--repair`；只更新 VS Code 不依赖 GitHub API。
+清单记录来源、版本、大小、SHA-256。优先使用上游公布的摘要；上游未公布摘要时，以本次下载摘要核对后续文件完整性。GitHub API 限流时可使用 `--repair`，它复用包内已锁定的资源元数据；Clangd Windows 包已固定官方 URL 和 SHA-256，修复时无需查询 GitHub Release API。只更新 VS Code 不依赖 GitHub API。
 
 轻量脚本包不含二进制资源，需先用系统 Python 3.8+ 执行 `python prepare.py` 补齐资源。`setup-windows.ps1 -Action prepare` 在缺少私有 Python 时会自动回退系统 Python 3；`install`、`resume` 等安装动作仍需完整资源。完整离线包可直接安装。
 
