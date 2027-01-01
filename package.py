@@ -42,7 +42,7 @@ ROOT_FILES = ('README.md', 'QA.md', 'config-builder.html', 'config.example.json'
 
 # Local state, credentials and dev-only files: never packed, even if present.
 EXCLUDED_DIRS = {'.git', '.github', '.workbuddy', '.vscode', '.idea', 'tests', 'dist',
-                 '__pycache__', '.runtime', 'control', 'providers', 'node_modules'}
+                 '__pycache__', '.runtime', '.cache', 'control', 'providers', 'node_modules'}
 EXCLUDED_NAMES = {'config.json', 'setup-report.json', 'path-before.json', 'shortcuts.json',
                   'admin-plan.json', 'linux-debs-plan.json',
                   'package.py', '.gitignore', '.gitattributes'}

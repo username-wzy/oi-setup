@@ -16,6 +16,7 @@ dist/
 
 # 运行时与缓存
 .runtime/
+.cache/
 __pycache__/
 *.pyc
 control/

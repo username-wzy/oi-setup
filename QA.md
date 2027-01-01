@@ -24,7 +24,7 @@
 - 未在真实桌面写入 profile/扩展、注册字体、创建快捷方式，未验证真实题目导入 CPH-NG 全流程。
 - 未实测“确认更新后完整下载并安装”的端到端流程（版本查询与下载逻辑分别验证）。
 
-安装器会在目标机检查这些步骤并记录失败，不会预先报告成功。真实情况下若 GitHub API 匿名限额耗尽，检查更新会按“检查失败”处理并继续使用本地版本。
+安装器会在目标机检查这些步骤并记录失败，不会预先报告成功。真实情况下若 GitHub API 匿名限额耗尽，检查更新只跳过依赖 GitHub API 的资源并提示配额重置时间，其余上游（VS Code、Marketplace、PyPI）照常检查，未检查项继续使用本地版本。
 
 ## 历史范围
 
@@ -50,3 +50,12 @@
 - 更新流程复用 `--check-updates --with-specs` 解析出的下载元数据（`prepare.py --from-specs`），避免确认更新时二次查询上游 API 触发 GitHub `403 rate limit exceeded`。
 - 虚拟机实测（Windows 10 x64，修复后的安装包）：`-Action install -Steps profile` 通过，写入 52 项 settings、`keybindings.json`（含注释的 JSONC）与 `cpp.json`，安装所选 6 个扩展（cpptools、vscode-office、vscode-clangd、CPH 经典版、Atom Material Icons、After Dark）；打开 `VS Code OI` 显示 After Dark 主题。`--from-specs` 在不查询上游的情况下成功复用已校验资源。单元测试 17 项通过。
 - 仍未实测/未解释：该次虚拟机安装的 `login` 步骤报 `ConnectionAbortedError`（同机 VJudge 登录通过、洛谷页面可访问），需重试确认是否偶发；其余未实测范围同上。
+
+## 2027-01-01（更新检查配额优化：ETag 缓存 + 降级提示）
+
+- 问题：GitHub 匿名 API 仅 60 次/小时且按出口 IP 计（宿主机与 NAT 虚拟机共享），一次 `--check-updates` 需 6 次 GitHub API（WinLibs、clangd、FlClash、SF-Mono、JetBrains Mono、Nerd Fonts），多轮测试即耗尽配额并以 `403 rate limit exceeded` 整体失败。
+- ETag 条件请求缓存：`prepare.fetch` 对 `api.github.com` 记住响应 `ETag`（存 `.cache/upstream-etags.json`，`BASE/.cache` 已加入 `.gitignore` 与打包排除目录，不入库、不进包）；再次查询发送 `If-None-Match`，收到 `304` 复用缓存正文。`304` 不计入 GitHub 配额。
+- 降级处理：`prepare.py --check-updates` 改用 `specifications_partial()`，单个上游失败不再取消其余任务；新增 `RateLimited`（识别 `403/429` 且 `x-ratelimit-remaining: 0` 或 `retry-after`，解析 `x-ratelimit-reset` 得到本地重置时间）。输出 JSON 新增 `skipped: [{resources, reason: rate_limit|network|error, message, reset_local?, reset_at_utc?}]`，仅含资源键与错误类型，不含 URL 或凭据。
+- 安装器展示：`setup.py` 的 `offer_update` 与 `update_command` 打印 `未检查 xxx：GitHub 匿名 API 配额已用尽（60 次/小时，按出口 IP 计算），预计 HH:MM 重置`；有更新项照常询问，没有更新项时说明“已检查的项目均为最新；未检查的项目继续使用本地版本”；`update` 命令返回值新增 `skipped`。
+- 验证：21 项单元测试通过（新增 4 项：304 复用缓存正文并发送 `If-None-Match`、`403` 限流识别、限流上游仅跳过不中止、`--check-updates` 输出 `skipped`）。本机实测：连续检查两次后缓存 6 条；带缓存再查 6 个 GitHub API 中 5 个返回 `304`、1 个因出口 IP 轮换触发 `403`，结果 `skipped` 只列出 `flclash` 与重置时间，其余 25 项（含全部 Marketplace 扩展、VS Code、PyPI）照常比较并报告更新。
+- 说明：本方案不引入任何 token；首次检查（无缓存）仍消耗 6 次配额，若同一出口 IP 已耗尽需等重置后再查。

@@ -160,7 +160,8 @@ def check_for_updates():
     if result.returncode != 0:
         raise SetupError('update check unavailable')
     data = json.loads(result.stdout)
-    return {'updates': data.get('updates', []), 'specs': data.get('specs', {})}
+    return {'updates': data.get('updates', []), 'specs': data.get('specs', {}),
+            'skipped': data.get('skipped', [])}
 
 
 def _print_updates(updates):
@@ -168,6 +169,19 @@ def _print_updates(updates):
         before = item.get('from') or '未安装'
         after = item.get('to') or '上游新资源'
         print('  - %-40s %s -> %s' % (item.get('key', ''), before, after))
+
+
+def _print_skipped(skipped):
+    for entry in skipped:
+        resources = '、'.join(entry.get('resources') or []) or '未知项目'
+        if entry.get('reason') == 'rate_limit':
+            when = entry.get('reset_local')
+            reason = 'GitHub 匿名 API 配额已用尽（60 次/小时，按出口 IP 计算）' + ('，预计 ' + when + ' 重置' if when else '')
+        elif entry.get('reason') == 'network':
+            reason = '网络不可达（' + str(entry.get('message') or '网络错误') + '）'
+        else:
+            reason = '查询失败（' + str(entry.get('message') or '未知错误') + '）'
+        print('  - 未检查 %s：%s' % (resources, reason))
 
 
 def run_prepare_update(specs):
@@ -228,8 +242,15 @@ def offer_update():
         print('无法检查更新（可能离线或上游不可达），继续使用本地版本。', flush=True)
         return False
     updates = plan['updates']
+    skipped = plan.get('skipped') or []
+    if skipped:
+        print('以下项目本次未能检查：')
+        _print_skipped(skipped)
     if not updates:
-        print('本地软件资源已是最新版本。', flush=True)
+        if skipped:
+            print('已检查的项目均为最新；未检查的项目继续使用本地版本，可稍后重试。', flush=True)
+        else:
+            print('本地软件资源已是最新版本。', flush=True)
         return False
     print('发现可更新的软件资源：')
     _print_updates(updates)
@@ -263,16 +284,23 @@ def update_command(config):
     except Exception:
         raise SetupError('Update check failed (offline or upstream unavailable); nothing downloaded')
     updates = plan['updates']
+    skipped = plan.get('skipped') or []
+    if skipped:
+        print('以下项目本次未能检查：')
+        _print_skipped(skipped)
     if not updates:
-        return {'up_to_date': True, 'updates': []}
+        if skipped:
+            print('已检查的项目均为最新；未检查的项目继续使用本地版本，可稍后重试。')
+            return {'up_to_date': False, 'updates': [], 'skipped': skipped}
+        return {'up_to_date': True, 'updates': [], 'skipped': []}
     print('发现可更新的软件资源：')
     _print_updates(updates)
     answer = input('是否联网同步更新以上项目？[y/N]：').strip().lower()
     if answer not in ('y', 'yes', '是'):
-        return {'updated': False, 'updates': updates}
+        return {'updated': False, 'updates': updates, 'skipped': skipped}
     if not run_prepare_update(plan['specs']):
         raise SetupError('Resource update did not complete; inspect the messages above')
-    return {'updated': True, 'updates': updates}
+    return {'updated': True, 'updates': updates, 'skipped': skipped}
 
 
 def select_steps():

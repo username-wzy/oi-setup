@@ -5,7 +5,9 @@ import functools
 import gzip
 import json
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -15,6 +17,10 @@ from common import BASE, SetupError, sha256, write_json, read_json
 
 HEADERS = {'User-Agent': 'OI-Local-Setup/2.0'}
 TIMEOUT = 60
+GITHUB_API = 'https://api.github.com/'
+ETAG_CACHE_LIMIT = 256 * 1024
+_ETAG_LOCK = threading.Lock()
+_ETAG_CACHE = None
 GEO_FILES = ('geoip.dat', 'geosite.dat', 'country.mmdb', 'GeoLite2-ASN.mmdb', 'geoip.metadb')
 VSIX_EXTENSIONS = [
     ('ms-vscode', 'cpptools'),
@@ -31,10 +37,90 @@ VSIX_EXTENSIONS = [
 ]
 
 
+class RateLimited(SetupError):
+    """GitHub's anonymous API quota (60 requests/hour per IP) is exhausted."""
+
+    def __init__(self, reset_epoch=None):
+        self.reset_epoch = reset_epoch
+        self.reset_local = None
+        if reset_epoch:
+            moment = time.localtime(reset_epoch)
+            pattern = '%H:%M' if time.strftime('%Y-%m-%d', moment) == time.strftime('%Y-%m-%d') else '%m-%d %H:%M'
+            self.reset_local = time.strftime(pattern, moment)
+        detail = 'GitHub API rate limit exceeded'
+        if self.reset_local:
+            detail += '; anonymous quota resets at ' + self.reset_local
+        super().__init__(detail)
+
+
+def reset_etag_cache():
+    """Drop the in-memory conditional-request cache (also used by tests)."""
+    global _ETAG_CACHE
+    _ETAG_CACHE = None
+
+
+def _etag_cache():
+    global _ETAG_CACHE
+    if _ETAG_CACHE is None:
+        try:
+            data = read_json(BASE / '.cache' / 'upstream-etags.json')
+            _ETAG_CACHE = data if isinstance(data, dict) else {}
+        except Exception:
+            _ETAG_CACHE = {}
+    return _ETAG_CACHE
+
+
+def _save_etag_cache():
+    try:
+        write_json(BASE / '.cache' / 'upstream-etags.json', _etag_cache())
+    except Exception:
+        pass  # A read-only checkout must never break update checks.
+
+
+def _rate_limited(exc):
+    """Translate a GitHub 403/429 response into RateLimited when the quota is gone."""
+    headers = exc.headers or {}
+    if exc.code != 429 and headers.get('x-ratelimit-remaining') != '0' and not headers.get('retry-after'):
+        return None
+    reset = headers.get('x-ratelimit-reset')
+    if reset and str(reset).isdigit():
+        return RateLimited(int(reset))
+    retry = headers.get('retry-after')
+    if retry and str(retry).isdigit():
+        return RateLimited(int(time.time()) + int(retry))
+    return RateLimited()
+
+
 def fetch(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=TIMEOUT) as r:
-        data = r.read()
-        return gzip.decompress(data) if r.headers.get('Content-Encoding') == 'gzip' else data
+    # GitHub sends an ETag for every API response and does not charge quota for a
+    # 304 Not Modified, so remembering the last body makes repeat checks free.
+    cacheable = url.startswith(GITHUB_API)
+    headers = dict(HEADERS)
+    cached = {}
+    if cacheable:
+        with _ETAG_LOCK:
+            cached = dict(_etag_cache().get(url) or {})
+        if cached.get('etag'):
+            headers['If-None-Match'] = cached['etag']
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=TIMEOUT) as r:
+            data = r.read()
+            if r.headers.get('Content-Encoding') == 'gzip':
+                data = gzip.decompress(data)
+            etag = r.headers.get('ETag')
+            if cacheable and etag and len(data) <= ETAG_CACHE_LIMIT:
+                with _ETAG_LOCK:
+                    _etag_cache()[url] = {'etag': etag, 'body': data.decode('utf-8')}
+                    _save_etag_cache()
+            return data
+    except urllib.error.HTTPError as exc:
+        if exc.code == 304 and cached.get('body') is not None:
+            return cached['body'].encode('utf-8')
+        if cacheable:
+            limited = _rate_limited(exc)
+            if limited is not None:
+                raise limited from None
+        raise
 
 
 def metadata(url):
@@ -155,24 +241,73 @@ def _spec_geo():
                                  'upstream_sha256': None, 'version': None}) for filename in GEO_FILES]
 
 
-def specifications():
-    """Query all upstream metadata in parallel; returns {key: spec} for every Windows resource."""
-    jobs = [_spec_vscode, _spec_gcc, _spec_clangd, _spec_flclash, _spec_static, _spec_fonts, _spec_yaml, _spec_geo]
-    jobs += [functools.partial(_spec_vsix, publisher, name) for publisher, name in VSIX_EXTENSIONS]
-    specs = {}
+def spec_jobs():
+    """(resource keys produced, producer) pairs for every Windows resource."""
+    jobs = [
+        (('vscode_windows',), _spec_vscode),
+        (('gcc_windows',), _spec_gcc),
+        (('clangd_windows',), _spec_clangd),
+        (('flclash',), _spec_flclash),
+        (('python_windows', 'companion_edge'), _spec_static),
+        (('sfmono', 'jetbrains', 'nerdfont'), _spec_fonts),
+        (('yaml_wheel',), _spec_yaml),
+        (tuple('geo_' + filename for filename in GEO_FILES), _spec_geo),
+    ]
+    for publisher, name in VSIX_EXTENSIONS:
+        target = 'win32-x64' if name == 'cpptools' else 'universal'
+        jobs.append((('vsix_' + name + '_' + target,), functools.partial(_spec_vsix, publisher, name)))
+    return jobs
+
+
+def skipped_entry(keys, exc):
+    """Describe one upstream that could not be checked; never carries URLs or secrets."""
+    entry = {'resources': list(keys), 'reason': 'error', 'message': type(exc).__name__}
+    if isinstance(exc, RateLimited):
+        entry['reason'] = 'rate_limit'
+        entry['message'] = str(exc)
+        if exc.reset_local:
+            entry['reset_local'] = exc.reset_local
+        if exc.reset_epoch:
+            entry['reset_at_utc'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(exc.reset_epoch))
+    elif isinstance(exc, OSError):
+        entry['reason'] = 'network'
+    return entry
+
+
+def _collect_specs(tolerate):
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=6)
-    futures = [pool.submit(job) for job in jobs]
+    futures = {pool.submit(producer): keys for keys, producer in spec_jobs()}
+    specs, skipped = {}, []
     try:
         for future in concurrent.futures.as_completed(futures):
-            for key, value in future.result():
-                specs[key] = value
+            try:
+                for key, value in future.result():
+                    specs[key] = value
+            except Exception as exc:
+                if not tolerate:
+                    raise
+                skipped.append(skipped_entry(futures[future], exc))
     except Exception:
         for future in futures:
             future.cancel()
         pool.shutdown(wait=False, cancel_futures=True)
         raise
     pool.shutdown(wait=True)
-    return specs
+    return specs, skipped
+
+
+def specifications():
+    """Query all upstream metadata in parallel; returns {key: spec} for every Windows resource."""
+    return _collect_specs(tolerate=False)[0]
+
+
+def specifications_partial():
+    """Like specifications(), but records unreachable/rate-limited upstreams instead of failing.
+
+    Returns (specs, skipped). Used by --check-updates so a GitHub quota outage only
+    skips the GitHub-backed resources while VS Code / Marketplace / PyPI still report.
+    """
+    return _collect_specs(tolerate=True)
 
 
 def repair_specs(lock):
@@ -290,9 +425,10 @@ def main():
             raise SetupError('resources.lock.json is missing; cannot compare versions')
         # Fail fast before querying every upstream when the network is unavailable.
         vscode_spec()
-        specs = specifications()
+        specs, skipped = specifications_partial()
         updates = changed_keys(specs, lock['resources'])
-        result = {'checked_at_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'updates': updates}
+        result = {'checked_at_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'updates': updates,
+                  'skipped': skipped}
         if args.with_specs:
             result['specs'] = update_plan(specs, updates)
         print(json.dumps(result, ensure_ascii=False))
