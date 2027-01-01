@@ -32,3 +32,4 @@
 - 2026-11-06：修复轻量脚本包 Python 回退、代理 YAML 路径与 Firefox 重复下载等问题（涉及 Firefox 的部分已随该平台移除）。
 - 2026-12-26：改为仅 Windows x64，基于新版 `nb.code-profile` 精简 profile，新增可选 `ui` 选项与 4 个可选 VSIX；`check` 按选项核对资源。
 - 2026-12-26（v2.0.0）：彻底移除另一平台代码；安装改为交互选择组件；安装前检查更新（仅发现新版时询问）；新增离线网页配置工具 `config-builder.html`。
+- 2027-01-01（v2.1.0）：新增 clangd 与格式风格配置、VJudge 登录和 Windows CI；仅发布轻量 `oi-setup-scripts.zip`，不发布新的 offline 包。v2.0.0 Release 保持不变。
