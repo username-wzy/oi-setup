@@ -37,12 +37,23 @@ FORMAT_STYLES = {
     'microsoft': 'Microsoft',
     'file': 'file',
 }
+CPP_STANDARDS = {
+    'c++23': 'C++23',
+    'c++20': 'C++20',
+    'c++17': 'C++17',
+    'c++14': 'C++14',
+    'c++11': 'C++11',
+}
+# __cplusplus values used to prove the requested standard is really enabled.
+CPP_STANDARD_MINIMUM = {'c++23': 202100, 'c++20': 202002, 'c++17': 201703, 'c++14': 201402, 'c++11': 201103}
+EDITOR_FONT_WEIGHTS = {True: 'bold', False: 'normal'}
 THEMES = {
     'light-modern': ('Default Light Modern', None),
     'dark-modern': ('Default Dark Modern', None),
     'light': ('Default Light+', None),
     'dark': ('Default Dark+', None),
     'after-dark': ('After Dark', ('ssmi', 'after-dark')),
+    'tokyo-night': ('Tokyo Night', ('enkia', 'tokyo-night')),
     'github-light': ('GitHub Light Default', ('github', 'github-vscode-theme')),
     'github-dark': ('GitHub Dark Default', ('github', 'github-vscode-theme')),
 }
@@ -60,10 +71,12 @@ UI_DEFAULTS = {
     'locale': 'zh-cn',
     'language_server': 'clangd',
     'format_style': 'webkit',
+    'cpp_standard': 'c++23',
+    'bold_font': True,
 }
 UI_CHOICES = {
     'theme': [('light-modern','Light Modern'),('dark-modern','Dark Modern'),('light','Light+'),('dark','Dark+'),
-              ('after-dark','After Dark'),('github-light','GitHub Light'),('github-dark','GitHub Dark')],
+              ('after-dark','After Dark'),('tokyo-night','Tokyo Night'),('github-light','GitHub Light'),('github-dark','GitHub Dark')],
     'editor_font': [('sf-mono','SF Mono'),('jetbrains','JetBrains Mono'),('nerd-font','JetBrainsMono Nerd Font')],
     'terminal_font': [('sf-mono','SF Mono'),('jetbrains','JetBrains Mono'),('nerd-font','JetBrainsMono Nerd Font')],
     'solver': [('cph-ng','CPH-NG（洛谷）'),('cph','CPH（经典版）')],
@@ -72,24 +85,38 @@ UI_CHOICES = {
     'language_server': [('clangd','clangd')],
     'format_style': [('webkit','WebKit'),('llvm','LLVM'),('google','Google'),('chromium','Chromium'),
                      ('mozilla','Mozilla'),('gnu','GNU'),('microsoft','Microsoft'),('file','遵循 .clang-format')],
+    'cpp_standard': [('c++23','C++23'),('c++20','C++20'),('c++17','C++17'),('c++14','C++14'),('c++11','C++11')],
+    'bold_font': [(True,'开启（加粗）'),(False,'关闭（常规）')],
 }
 UI_TITLES = {'theme':'颜色主题','editor_font':'编辑器字体','terminal_font':'终端字体',
              'solver':'刷题插件','icon_theme':'图标主题','locale':'界面语言',
-             'language_server':'C++ 语言服务器','format_style':'clang-format 默认格式'}
+             'language_server':'C++ 语言服务器','format_style':'clang-format 默认格式',
+             'cpp_standard':'C++ 语言标准','bold_font':'编辑器字体加粗'}
 
 
 def ui_options(config):
     ui = config.get('ui') or {}
     tables = {'theme': THEMES, 'editor_font': FONTS, 'terminal_font': FONTS,
               'solver': SOLVERS, 'icon_theme': ICONS, 'locale': LOCALES,
-              'language_server': LANGUAGE_SERVERS, 'format_style': FORMAT_STYLES}
+              'language_server': LANGUAGE_SERVERS, 'format_style': FORMAT_STYLES,
+              'cpp_standard': CPP_STANDARDS, 'bold_font': EDITOR_FONT_WEIGHTS}
     opts = {}
     for key, default in UI_DEFAULTS.items():
-        value = ui.get(key) or default
-        if value not in tables[key]:
+        value = ui.get(key)
+        if value is None:
+            value = default
+        if key == 'bold_font':
+            invalid = not isinstance(value, bool)
+        else:
+            invalid = not isinstance(value, str) or value not in tables[key]
+        if invalid:
             raise SetupError('Unknown ui option: ' + key + '=' + str(value))
         opts[key] = value
     return opts
+
+
+def compiler_args(ui):
+    return '-O2 -std=' + ui['cpp_standard'] + ' -Wall'
 
 
 def extensions_for(config):
@@ -160,17 +187,16 @@ def update_path(root):
     ctypes.windll.user32.SendMessageTimeoutW(0xffff, 0x001a, 0, 'Environment', 2, 2000, ctypes.byref(result))
 
 
-def import_profile(config):
-    root = root_path(config)
-    require_closed(root/'vscode/Code.exe', profile=root/'code-data')
-    profile = read_json(BASE / config['profile'])
+def profile_settings_for(config, profile, root):
+    """Return (settings, ui) written into VS Code user settings for this config."""
     settings = json.loads(json.loads(profile['settings'])['settings'])
     ui = ui_options(config)
     compiler = str(root / 'compiler/bin/g++.exe')
     settings['C_Cpp.default.compilerPath'] = compiler
-    settings['C_Cpp.default.cppStandard'] = 'c++23'
+    settings['C_Cpp.default.cppStandard'] = ui['cpp_standard']
     settings['workbench.colorTheme'] = THEMES[ui['theme']][0]
     settings['editor.fontFamily'] = FONTS[ui['editor_font']]
+    settings['editor.fontWeight'] = EDITOR_FONT_WEIGHTS[ui['bold_font']]
     settings['terminal.integrated.fontFamily'] = FONTS[ui['terminal_font']]
     format_style = FORMAT_STYLES[ui['format_style']]
     settings['C_Cpp.clang_format_fallbackStyle'] = format_style
@@ -178,7 +204,7 @@ def import_profile(config):
     if ui['language_server'] == 'clangd':
         settings['clangd.path'] = str(root/'clangd/bin/clangd.exe')
         settings['clangd.arguments'] = ['--header-insertion=iwyu', '--query-driver=*']
-        settings['clangd.fallbackFlags'] = ['-std=c++23']
+        settings['clangd.fallbackFlags'] = ['-std=' + ui['cpp_standard']]
         settings['clangd.format.style'] = format_style
     if ui['icon_theme'] == 'none':
         settings.pop('workbench.iconTheme', None); settings.pop('workbench.productIconTheme', None)
@@ -190,13 +216,21 @@ def import_profile(config):
     if ui['solver'] == 'cph-ng':
         settings = {k: v for k, v in settings.items() if not k.startswith(('cph.', 'cph-ng.'))}
         settings['cph-ng.languages.cppCompiler'] = compiler
-        settings['cph-ng.languages.cppCompilerArgs'] = '-O2 -std=c++23 -Wall'
+        settings['cph-ng.languages.cppCompilerArgs'] = compiler_args(ui)
         settings['cph-ng.companion.listenPort'] = config['browser']['companion_port']
         settings['cph-ng.sidebar.showOobe'] = False
     else:
         settings = {k: v for k, v in settings.items() if not k.startswith(('cph-ng.', 'cph.language.'))}
         settings['cph.language.cpp.Command'] = compiler
-        settings['cph.language.cpp.Args'] = '-O2 -std=c++23 -Wall'
+        settings['cph.language.cpp.Args'] = compiler_args(ui)
+    return settings, ui
+
+
+def import_profile(config):
+    root = root_path(config)
+    require_closed(root/'vscode/Code.exe', profile=root/'code-data')
+    profile = read_json(BASE / config['profile'])
+    settings, ui = profile_settings_for(config, profile, root)
     user = root / 'code-data/User'
     user.mkdir(parents=True, exist_ok=True)
     for name, content in [('settings.json', settings),
@@ -248,7 +282,8 @@ def import_profile(config):
         child_env['ELECTRON_RUN_AS_NODE'] = '1'
         child_env.pop('VSCODE_DEV', None)
         run(args, timeout=240, env=child_env)
-    return {'profile': str(user), 'extensions': len(loaded), 'cpp_standard': 'c++23', 'ui': ui}
+    return {'profile': str(user), 'extensions': len(loaded),
+            'cpp_standard': ui['cpp_standard'], 'bold_font': ui['bold_font'], 'ui': ui}
 
 
 def font_name(data):
@@ -309,17 +344,20 @@ def install_fonts(config):
 
 def verify_compiler(config):
     root = root_path(config)
+    ui = ui_options(config)
+    standard = ui['cpp_standard']
+    minimum = CPP_STANDARD_MINIMUM[standard]
     folder = root / 'checks'
     folder.mkdir(parents=True, exist_ok=True)
-    source = folder / 'cpp23.cpp'
-    source.write_text('#include <iostream>\n#if __cplusplus <= 202002L\n#error C++23 required\n#endif\nint main(){int x;std::cin>>x;std::cout<<x+23;}\n')
-    binary = folder / 'cpp23.exe'
+    source = folder / 'standard.cpp'
+    source.write_text('#include <iostream>\n#if __cplusplus < ' + str(minimum) + 'L\n#error Selected C++ standard is not enabled\n#endif\nint main(){int x;std::cin>>x;std::cout<<x+23;}\n')
+    binary = folder / 'standard.exe'
     compiler = root / 'compiler/bin/g++.exe'
     # Use a writable local temp folder, including when the ambient TEMP is locked.
     child_env = os.environ.copy()
     child_env.update({'TMP': str(folder), 'TEMP': str(folder), 'TMPDIR': str(folder)})
-    run([compiler, '-std=c++23', '-O2', source, '-o', binary], timeout=60, env=child_env)
+    run([compiler, '-std=' + standard, '-O2', source, '-o', binary], timeout=60, env=child_env)
     result = subprocess.run([str(binary)], input='19\n', capture_output=True, text=True, timeout=10)
     if result.returncode or result.stdout.strip() != '42':
-        raise SetupError('C++23 compile/run check failed')
-    return {'compiler': str(compiler), 'compile_and_run': 'passed'}
+        raise SetupError(standard + ' compile/run check failed')
+    return {'compiler': str(compiler), 'cpp_standard': standard, 'compile_and_run': 'passed'}

@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent/'lib'))
 from common import *
-from environment import (extensions_for, ui_options, UI_CHOICES, UI_DEFAULTS, UI_TITLES,
+from environment import (extensions_for, ui_options, UI_CHOICES, UI_DEFAULTS, UI_TITLES, CPP_STANDARDS,
                          install_software, import_profile, install_fonts, verify_compiler)
 from browser import install_companion, login_luogu, login_vjudge, open_normal, edge_executable
 import proxy
@@ -19,7 +19,7 @@ import proxy
 # Install components shown by the interactive selector, in execution order.
 STEPS = [
     ('software', '基础软件与工具链：VS Code、GCC、FlClash、Companion 扩展'),
-    ('compiler', '编译器验证：C++23 编译并运行测试'),
+    ('compiler', '编译器验证：按所选 C++ 标准编译并运行测试'),
     ('profile', 'VS Code 配置与扩展（按 ui 选项安装主题/字体/插件）'),
     ('fonts', '字体：SF Mono、JetBrains Mono、Nerd Font'),
     ('browser', 'Edge 扩展：解压 Companion 到本地'),
@@ -46,8 +46,8 @@ def check(config):
     found = resources(config, required(config))
     profile = read_json(BASE/config['profile'])
     settings = json.loads(json.loads(profile['settings'])['settings'])
-    if settings.get('C_Cpp.default.cppStandard') != 'c++23':
-        raise SetupError('Profile must use C++23')
+    if settings.get('C_Cpp.default.cppStandard') not in CPP_STANDARDS:
+        raise SetupError('Profile must declare a supported C++ standard')
     return {'target': 'windows', 'resources_verified': len(found),
             'downloads_during_install': False, 'ui': ui}
 
@@ -130,12 +130,15 @@ def configure(config, path):
     vjudge['password'] = getpass.getpass('VJudge 密码（留空保留）：') or vjudge.get('password', '')
     config['proxy']['subscription_url'] = getpass.getpass('代理订阅地址（留空保留）：') or config['proxy']['subscription_url']
     ui = config.setdefault('ui', {})
-    for key in ('theme', 'editor_font', 'terminal_font', 'solver', 'icon_theme', 'locale',
-                'language_server', 'format_style'):
-        current = ui.get(key) or UI_DEFAULTS[key]
-        print('\n' + UI_TITLES[key] + '（当前：' + current + '）')
+    for key in UI_CHOICES:
+        current = ui.get(key)
+        if current is None:
+            current = UI_DEFAULTS[key]
+        current_label = next((label for value, label in UI_CHOICES[key]
+                              if value == current and type(value) is type(current)), str(current))
+        print('\n' + UI_TITLES[key] + '（当前：' + current_label + '）')
         for i, (value, label) in enumerate(UI_CHOICES[key], 1):
-            print('  %d) %s%s' % (i, label, '  ←当前' if value == current else ''))
+            print('  %d) %s%s' % (i, label, '  ←当前' if value == current and type(value) is type(current) else ''))
         raw = input('编号（留空保留）：').strip()
         if raw.isdigit() and 1 <= int(raw) <= len(UI_CHOICES[key]):
             ui[key] = UI_CHOICES[key][int(raw) - 1][0]

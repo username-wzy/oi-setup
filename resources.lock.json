@@ -190,6 +190,22 @@
       "version": "2.0.1",
       "sha256": "e7a000e1850f16d1e1cbf65d8c40231096834ef187c57fa68f2f82f159cf8bbd",
       "bytes": 5594794
+    },
+    "vsix_vscode-clangd_universal": {
+      "path": "assets/vsix/vscode-clangd-universal.vsix",
+      "url": "https://llvm-vs-code-extensions.gallerycdn.vsassets.io/extensions/llvm-vs-code-extensions/vscode-clangd/0.6.0/1779394460189/Microsoft.VisualStudio.Services.VSIXPackage",
+      "upstream_sha256": "866a003c2a7404a077cfacf6022d30e3944313dbf7058ba99aed80e72e4e339d",
+      "version": "0.6.0",
+      "sha256": "866a003c2a7404a077cfacf6022d30e3944313dbf7058ba99aed80e72e4e339d",
+      "bytes": 638869
+    },
+    "vsix_tokyo-night_universal": {
+      "path": "assets/vsix/tokyo-night-universal.vsix",
+      "url": "https://enkia.gallerycdn.vsassets.io/extensions/enkia/tokyo-night/1.1.2/1738784080756/Microsoft.VisualStudio.Services.VSIXPackage",
+      "upstream_sha256": "a16d1b90b2a29a9723cf14dbff28d285a823c954d4144835f7ca0f6d8e49da13",
+      "version": "1.1.2",
+      "sha256": "a16d1b90b2a29a9723cf14dbff28d285a823c954d4144835f7ca0f6d8e49da13",
+      "bytes": 46043
     }
   },
   "prepared_at_utc": "2026-10-17T11:27:08Z"

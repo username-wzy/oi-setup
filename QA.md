@@ -34,3 +34,12 @@
 - 2026-12-26（v2.0.0）：彻底移除另一平台代码；安装改为交互选择组件；安装前检查更新（仅发现新版时询问）；新增离线网页配置工具 `config-builder.html`。
 - 2027-01-01（v2.1.0）：新增 clangd 与格式风格配置、VJudge 登录和 Windows CI；仅发布轻量 `oi-setup-scripts.zip`，不发布新的 offline 包。v2.0.0 Release 保持不变。
 - 2027-01-01（v2.1.0 修订）：轻量脚本包交互安装前检测缺失资源，可明确选择按固定清单联网修复；更新菜单也支持修复缺失资源。Clangd Windows 使用官方固定 URL 与 SHA-256，缺失 VSIX 使用 Marketplace 固定 latest 下载 URL，修复不再查询上游 metadata API。拒绝或下载失败均明确报错退出，不会隐式下载。
+
+## 2027-01-01（v2.2 开发项：#6 #4 #3 #1 网页全量配置）
+
+- `ui.cpp_standard`：可选 `c++23`（默认）/`c++20`/`c++17`/`c++14`/`c++11`，统一写入 `C_Cpp.default.cppStandard`、clangd `fallbackFlags`、CPH/CPH-NG 编译参数；`verify_compiler` 按所选标准编译并运行（`__cplusplus` 下限校验 C++23 用 202100L 兼容 GCC 13–16）。
+- `ui.bold_font`：可选 `true`（默认）/`false`，写入 `editor.fontWeight` 为 `bold` / `normal`；修正 `ui_options` 对 `False` 的默认值回退。
+- `ui.theme` 新增 `tokyo-night`（Tokyo Night，`enkia.tokyo-night` 1.1.2）；同步更新 `resources.lock.json`、`prepare.py` 扩展列表与网页预览配色；本地补入 `clangd_windows` 23.1.0、`vsix_vscode-clangd_universal` 0.6.0、`vsix_tokyo-night_universal` 1.1.2 资源（26 项哈希全部核对通过）。
+- `config-builder.html` 扩展为四个选项卡，覆盖 `config.json` 全部字段（界面 10 项、洛谷、VJudge、代理、路径与浏览器）；默认输出与 `config.example.json` 完全一致，用无头 Edge 通过 CDP 实测默认值、全部字段填写、选项卡切换、重置及非法 JSON 回退。
+- 验证：13 项单元测试通过；Python 全部模块编译通过；`node --check` 网页脚本通过；默认配置与 `tokyo-night + c++17 + 不加粗` 配置的 `setup.py check` 各通过 22 项资源。
+- 未实测：真实 `import_profile` 写入 VS Code、真实编译运行所选标准、真实登录与代理，范围同上。

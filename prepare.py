@@ -25,6 +25,7 @@ VSIX_EXTENSIONS = [
     ('pkief', 'material-icon-theme'),
     ('atommaterial', 'a-file-icon-vscode'),
     ('ssmi', 'after-dark'),
+    ('enkia', 'tokyo-night'),
     ('github', 'github-vscode-theme'),
     ('cweijan', 'vscode-office'),
 ]

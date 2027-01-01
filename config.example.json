@@ -14,7 +14,9 @@
     "icon_theme": "atom-material",
     "locale": "zh-cn",
     "language_server": "clangd",
-    "format_style": "webkit"
+    "format_style": "webkit",
+    "cpp_standard": "c++23",
+    "bold_font": true
   },
   "luogu": {
     "username": "",

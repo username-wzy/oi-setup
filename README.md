@@ -22,7 +22,7 @@ Windows 离线竞赛环境安装器（仅支持 Windows x64，不再包含其他
 
 | 键 | 可选值 | 默认 | 说明 |
 |---|---|---|---|
-| `theme` | `light-modern`、`dark-modern`、`light`、`dark`、`after-dark`、`github-light`、`github-dark` | `after-dark` | 颜色主题；After Dark / GitHub Theme 会随包附带对应扩展 |
+| `theme` | `light-modern`、`dark-modern`、`light`、`dark`、`after-dark`、`tokyo-night`、`github-light`、`github-dark` | `after-dark` | 颜色主题；After Dark / Tokyo Night / GitHub Theme 会随包附带对应扩展 |
 | `editor_font` | `sf-mono`、`jetbrains`、`nerd-font` | `sf-mono` | 编辑器字体 |
 | `terminal_font` | `sf-mono`、`jetbrains`、`nerd-font` | `nerd-font` | 终端字体 |
 | `solver` | `cph-ng`（洛谷）、`cph`（经典版） | `cph-ng` | 刷题插件，二选一；分别写入 `cph-ng.*` 或 `cph.language.cpp.*` 设置 |
@@ -30,28 +30,32 @@ Windows 离线竞赛环境安装器（仅支持 Windows x64，不再包含其他
 | `locale` | `zh-cn`、`en` | `zh-cn` | 界面语言，同时影响启动参数 `--locale` |
 | `language_server` | `clangd` | `clangd` | C++ 语言服务器；配置编译器查询驱动以解析万能头文件 |
 | `format_style` | `webkit`、`llvm`、`google`、`chromium`、`mozilla`、`gnu`、`microsoft`、`file` | `webkit` | C/C++ clang-format 默认格式 |
+| `cpp_standard` | `c++23`、`c++20`、`c++17`、`c++14`、`c++11` | `c++23` | C++ 语言标准；统一写入 `C_Cpp.default.cppStandard`、clangd `fallbackFlags`、CPH/CPH-NG 编译参数与编译器验证 |
+| `bold_font` | `true`、`false` | `true` | 是否加粗编辑器字体；写入 `editor.fontWeight`（`bold` / `normal`） |
 
-不论选择哪项，C/C++ 扩展与 Office Viewer 都会安装；编译器统一指向包内 `compiler/bin/g++.exe`，C++ 标准固定 `c++23`，快捷方式与 Companion 使用 27121 端口。
+不论选择哪项，C/C++ 扩展与 Office Viewer 都会安装；编译器统一指向包内 `compiler/bin/g++.exe`，C++ 标准默认 `c++23`（可按 `cpp_standard` 切换），快捷方式与 Companion 使用 27121 端口。
 
 VS Code / 扩展后台更新、Git 自动拉取、遥测和内置 AI 功能默认关闭。当前账号步骤为洛谷网页登录，没有 GitHub 登录步骤。
 
 ## 网页配置工具（config-builder.html）
 
-包内自带离线网页 `config-builder.html`，双击用 Edge 打开即可，不联网、不保存数据：
+包内自带离线网页 `config-builder.html`，双击用 Edge 打开即可，不联网、不上传、不保存数据。页面分四个选项卡，覆盖 `config.json` 的全部字段：
 
-- 点选颜色主题、编辑器字体、终端字体、刷题插件、图标主题、界面语言。
-- 右侧实时预览 VS Code 界面、代码字体与终端字体效果（配色为示意，实际以主题扩展为准）。
-- 「复制 ui 配置」只得到 `ui` 段；「下载 config.json」得到填好 `ui`、其余凭据字段为空的完整配置。
-- 已有 `config.json` 时只替换其中的 `ui` 段即可，不要覆盖账号等字段。
+- **界面与编辑器**：颜色主题（含 Tokyo Night）、编辑器 / 终端字体、字体加粗、刷题插件、图标主题、界面语言、C++ 语言标准、clangd 与 clang-format 格式。
+- **账号登录**：洛谷（用户名、UID、密码、TOTP、超时；高级：登录页 / 主页 URL、允许 origin、CSS 选择器）与 VJudge（用户名、密码、超时及同样的高级项）。
+- **代理**：本地 YAML、订阅地址、FlClash 数据目录、混合端口、测试网址、是否测试连通性。
+- **路径与高级**：安装目录、profile 文件、资源清单、Edge 路径、Companion 端口。
+- 右侧实时预览 VS Code 界面、代码字体 / 加粗效果与终端（配色为示意，实际以主题扩展为准）；下方实时生成完整 `config.json`，可复制 `ui` 段、复制全部或下载。
+- 留空的 URL、origin 列表、路径、端口会回退为默认值；非法 JSON 选择器会回退为 `{}`；若填写了账号、密码、TOTP 或订阅地址，下载文件即含敏感信息，请妥善保管。
 
-选好后重新运行安装器并只装 `profile` 步骤即可应用界面配置与扩展。
+选好后把下载的 `config.json` 放到包目录（或替换已有文件），重新运行安装器并只装 `profile` 步骤即可应用界面配置与扩展。
 
 ## 开始安装
 
 1. 将完整包解压到可写目录，不要在 ZIP 内运行，建议预留至少 10 GB 空间。需要系统已有较新的 Edge。
-2. 用 `config-builder.html` 选好界面（也可跳过，使用默认值）；编辑本目录 `config.json` 填写洛谷账号、密码、TOTP 原始密钥，或运行 `configure` 交互填写。也可直接把本地 Clash/Mihomo 配置放到 `assets/proxy/config.yaml`（连同文件型 providers）。
+2. 用 `config-builder.html` 设置界面、账号、代理与路径（也可跳过，使用默认值），下载并覆盖本目录 `config.json`；或编辑 `config.json`、运行 `configure` 交互填写。也可直接把本地 Clash/Mihomo 配置放到 `assets/proxy/config.yaml`（连同文件型 providers）。
 3. 双击 `install-windows.cmd`。脚本会：
-   - 交互列出 8 个可安装组件（`software`、`compiler`、`profile`、`fonts`、`browser`、`shortcuts`、`proxy`、`login`），输入编号用逗号分隔选择，**直接回车 = 全部安装**，输入 `0` 或 `n` 取消；不选 `proxy`、`login` 时不会启动代理或尝试登录。
+   - 交互列出 9 个可安装组件（`software`、`compiler`、`profile`、`fonts`、`browser`、`shortcuts`、`proxy`、`login`、`vjudge-login`），输入编号用逗号分隔选择，**直接回车 = 全部安装**，输入 `0` 或 `n` 取消；不选 `proxy`、`login`、`vjudge-login` 时不会启动代理或尝试登录。
    - 在安装前联网**检查软件更新**：仅查询上游版本号；检查失败（离线）或没有新版本时不会下载任何东西，直接按本地版本安装；只有发现新版本时才询问是否联网同步更新，默认 `N`。
    - 若这是轻量脚本包且本地资源缺失，安装前会先列出缺失项并询问是否按固定清单联网下载，默认 `N`；拒绝下载或下载失败会明确报告缺失并退出，不会在安装过程中隐式下载。
    - 随后按所选组件顺序执行；普通步骤使用当前用户，代理服务和 TUN 会要求管理员（UAC）。

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OI 环境界面配置工具</title>
+<title>OI 环境配置工具</title>
 <style>
   :root{
     --ui-bg:#f4f5f7; --ui-card:#ffffff; --ui-text:#1f2328; --ui-muted:#667085;
@@ -20,16 +20,23 @@
   .page{max-width:1280px;margin:0 auto;padding:28px 22px 48px;}
   .hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:22px;}
   .hero h1{font-size:24px;margin:0 0 6px;letter-spacing:.2px;}
-  .hero p{margin:0;color:var(--ui-muted);max-width:760px;}
+  .hero p{margin:0;color:var(--ui-muted);max-width:820px;}
   .badge{display:inline-block;background:var(--ui-accent-soft);color:var(--ui-accent);border:1px solid #c7d7fe;
     border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin-bottom:8px;}
-  .layout{display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px;align-items:start;}
+  .layout{display:grid;grid-template-columns:440px minmax(0,1fr);gap:20px;align-items:start;}
   .layout>.preview-column:first-child{order:2;}
   .layout>.preview-column:last-child{order:1;}
-  @media (max-width:1020px){.layout{grid-template-columns:1fr;}}
+  @media (max-width:1060px){.layout{grid-template-columns:1fr;}}
   .panel{background:var(--ui-card);border:1px solid var(--ui-border);border-radius:var(--radius);
     box-shadow:0 1px 2px rgba(16,24,40,.04);}
   .controls{padding:6px 18px 18px;}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 0 10px;border-bottom:1px solid var(--ui-border);margin-bottom:2px;}
+  .tab-btn{border:1px solid var(--ui-border);background:#fff;color:#475467;border-radius:8px;padding:6px 11px;
+    font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s;}
+  .tab-btn:hover{background:#f7f9fc;border-color:#c4cedb;}
+  .tab-btn.active{background:var(--ui-accent);border-color:var(--ui-accent);color:#fff;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
   .section{padding:14px 0 4px;border-bottom:1px dashed var(--ui-border);}
   .section:last-of-type{border-bottom:none;}
   .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;}
@@ -38,9 +45,6 @@
   .options{display:grid;gap:8px;}
   .options.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
   .options.cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
-  .options label{display:grid;gap:4px;color:#344054;font-size:12px;font-weight:600;}
-  .options input{width:100%;border:1px solid var(--ui-border);border-radius:8px;padding:7px 9px;font:inherit;color:var(--ui-text);background:#fff;}
-  .option .font-sample{font-size:15px;}
   .option{
     display:flex;align-items:center;gap:8px;width:100%;text-align:left;cursor:pointer;
     border:1px solid var(--ui-border);background:#fff;border-radius:9px;padding:8px 10px;
@@ -53,10 +57,24 @@
   .option .swatch i{display:block;}
   .option .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
   .option .sub{display:block;font-weight:400;color:var(--ui-muted);font-size:11.5px;line-height:1.3;}
-  .font-sample{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
+  .option .font-sample{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
   .radio-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid #c3cbd6;flex:0 0 auto;position:relative;}
   .option.active .radio-dot{border-color:var(--ui-accent);}
   .option.active .radio-dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:var(--ui-accent);}
+  .fields{display:grid;gap:10px;}
+  .fields.cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .fields label{display:grid;gap:4px;color:#344054;font-size:12px;font-weight:600;}
+  .fields label .field-note{font-weight:400;color:var(--ui-muted);font-size:11.5px;}
+  .fields input[type=text],.fields input[type=password],.fields input[type=number],.fields textarea{
+    width:100%;border:1px solid var(--ui-border);border-radius:8px;padding:7px 9px;font:inherit;
+    font-size:12.5px;color:var(--ui-text);background:#fff;}
+  .fields input:focus,.fields textarea:focus{outline:2px solid #bfd3ff;outline-offset:0;border-color:var(--ui-accent);}
+  .fields textarea{resize:vertical;font-family:Consolas,"Courier New",monospace;line-height:1.45;}
+  .fields label.check{display:flex;align-items:center;gap:8px;font-weight:500;padding-top:4px;}
+  .fields label.check input{width:auto;accent-color:var(--ui-accent);}
+  details.adv{margin-top:10px;border:1px solid var(--ui-border);border-radius:9px;padding:8px 10px;background:#fbfcfe;}
+  details.adv summary{cursor:pointer;font-size:12px;font-weight:600;color:#475467;}
+  details.adv .fields{margin-top:10px;}
   .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
   .btn{border:1px solid var(--ui-border);background:#fff;color:var(--ui-text);border-radius:8px;padding:8px 12px;
     font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s;}
@@ -68,7 +86,7 @@
   .output-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
   .output-head h2{font-size:13px;margin:0;color:#344054;letter-spacing:.3px;}
   .output-head span{font-size:12px;color:var(--ui-muted);}
-  textarea.json{width:100%;height:190px;resize:vertical;border:1px solid var(--ui-border);border-radius:9px;
+  textarea.json{width:100%;height:250px;resize:vertical;border:1px solid var(--ui-border);border-radius:9px;
     padding:10px 12px;font-family:Consolas,"Courier New",monospace;font-size:12px;line-height:1.5;color:#1f2328;
     background:#fbfcfe;white-space:pre;overflow:auto;}
   .hint{margin:10px 0 0;font-size:12px;color:var(--ui-muted);}
@@ -84,7 +102,7 @@
     --pv-bg:#1c2027; --pv-editor:#1c2027; --pv-sidebar:#151922; --pv-activity:#11151d;
     --pv-border:#2a3140; --pv-fg:#d6dbe5; --pv-muted:#7f8ba3; --pv-accent:#e5a04c;
     --pv-kw:#e58c5a; --pv-str:#9ccf7a; --pv-num:#d19a66; --pv-fn:#e5c07b; --pv-type:#61afef; --pv-cm:#6b7a90;
-    --pv-term-bg:#131720; --pv-term-fg:#d6dbe5; --pv-tab-active:#1c2027; --pv-tab:#151922; --pv-line:#2a3140;
+    --pv-term-bg:#131720; --pv-term-fg:#d6dbe5; --pv-tab-active:#1c2027; --pv-tab:#151922;
     background:var(--pv-bg); color:var(--pv-fg); border-radius:10px; overflow:hidden;
     border:1px solid var(--pv-border); display:flex; flex-direction:column; height:560px;
     transition:background .15s,color .15s,border-color .15s;
@@ -142,11 +160,9 @@
   .pv-term-tabs{display:flex;gap:16px;padding:2px 14px 6px;font-size:11px;letter-spacing:.5px;color:var(--pv-muted);}
   .pv-term-tabs span.on{color:var(--pv-fg);border-bottom:1px solid var(--pv-accent);padding-bottom:2px;}
   .pv-term-body{padding:0 14px;white-space:pre;overflow:hidden;}
-  .pv-term-body .ok{color:#7bc96f;}
   .pv-indicator{display:flex;justify-content:space-between;align-items:center;background:var(--pv-sidebar);
     border-top:1px solid var(--pv-border);color:var(--pv-muted);font-size:11px;padding:4px 12px;flex:0 0 auto;}
   .pv-indicator b{font-weight:600;color:var(--pv-fg);}
-  .clock{width:42px;flex:0 0 auto;}
 
   .note-list{margin:0;padding-left:18px;font-size:12px;color:var(--ui-muted);}
   .note-list li{margin:4px 0;}
@@ -163,8 +179,8 @@
   <div class="hero">
     <div>
       <div class="badge">Windows x64 · 离线可用</div>
-      <h1>OI 环境界面配置工具</h1>
-      <p>选择颜色主题、编辑器字体、终端字体、刷题插件、图标主题与界面语言，右侧实时预览。选好后复制 <code>ui</code> 配置，或直接下载完整 <code>config.json</code> 放进 <code>oi-setup</code> 目录。</p>
+      <h1>OI 环境配置工具</h1>
+      <p>选择界面外观并填写全部配置项（界面、洛谷 / VJudge 登录、代理、安装路径与端口），右侧实时预览，下方实时生成完整 <code>config.json</code>。</p>
     </div>
   </div>
 
@@ -210,7 +226,7 @@
                   <div class="pv-line"><span class="pv-ln">4</span><span class="pv-code"><span class="tk-type">int</span> <span class="tk-fn">main</span>() {</span></div>
                   <div class="pv-line"><span class="pv-ln">5</span><span class="pv-code">    <span class="tk-fn">ios</span>::<span class="tk-fn">sync_with_stdio</span>(<span class="tk-kw">false</span>);</span></div>
                   <div class="pv-line"><span class="pv-ln">6</span><span class="pv-code">    <span class="tk-type">int</span> n; <span class="tk-fn">cin</span> &gt;&gt; n;</span></div>
-                  <div class="pv-line"><span class="pv-ln">7</span><span class="pv-code">    <span class="tk-cm">// C++23 · -O2 -std=c++23 -Wall</span></span></div>
+                  <div class="pv-line"><span class="pv-ln">7</span><span class="pv-code">    <span class="tk-cm" id="pv-stdnote">// C++23 · -O2 -std=c++23 -Wall</span></span></div>
                   <div class="pv-line"><span class="pv-ln">8</span><span class="pv-code">    <span class="tk-fn">cout</span> &lt;&lt; n + <span class="tk-num">23</span> &lt;&lt; <span class="tk-str">'\n'</span>;</span></div>
                   <div class="pv-line"><span class="pv-ln">9</span><span class="pv-code">    <span class="tk-kw">return</span> <span class="tk-num">0</span>;</span></div>
                   <div class="pv-line"><span class="pv-ln">10</span><span class="pv-code">}</span></div>
@@ -235,79 +251,165 @@
       <div class="panel help-card">
         <h2>导出后怎么用</h2>
         <ul class="note-list">
-          <li>点「下载 config.json」得到填好 <code>ui</code> 的完整配置（账号、密码、TOTP、订阅地址仍为空）。把它放到 <code>oi-setup</code> 目录（与 <code>setup.py</code> 同级）。</li>
-          <li>如果目录里已有 <code>config.json</code>：点「复制 ui 配置」，再用记事本把其中 <code>ui</code> 段替换掉，其余字段保留。</li>
-          <li>选好后重新运行 <code>install-windows.cmd</code>，或在 PowerShell 执行 <code>setup-windows.ps1 -Action install -Steps profile</code> 只更新 VS Code 配置与扩展（先退出 VS Code OI 窗口）。</li>
-          <li>切换插件时 <code>install</code> 会写入对应设置（<code>cph-ng.*</code> 或 <code>cph.language.cpp.*</code>），并只安装所选主题/插件所需的本地扩展。</li>
-          <li>本页面完全离线，不联网、不保存任何数据；直接双击用 Edge 打开即可。</li>
+          <li>「下载 config.json」生成包含全部字段的配置：界面、洛谷 / VJudge 账号、代理、路径与端口。把它放到 <code>oi-setup</code> 目录（与 <code>setup.py</code> 同级）。</li>
+          <li>已有 <code>config.json</code> 时，可只点「复制 ui 配置」替换其中的 <code>ui</code> 段，其余凭据字段保留。</li>
+          <li>切换到「账号登录」「代理」「路径与高级」可设置其余所有字段；留空的地址 / 选择器字段会按合理默认值输出。</li>
+          <li>页面完全在浏览器本地运行，不联网、不上传、不保存。但下载的文件若填写了密码、TOTP 或订阅地址即含敏感信息，请勿分享或提交到 git。</li>
+          <li>改完后重跑 <code>install-windows.cmd</code>，或用 <code>setup-windows.ps1 -Action install -Steps profile</code> 只应用界面配置（先退出 VS Code OI 窗口）。</li>
         </ul>
       </div>
     </div>
 
     <div class="preview-column">
       <div class="panel controls">
-        <div class="section">
-          <div class="section-head"><h2>颜色主题</h2><span>workbench.colorTheme</span></div>
-          <div class="options cols-2" id="opt-theme"></div>
+        <div class="tabs" role="tablist" aria-label="配置分类">
+          <button type="button" class="tab-btn active" data-tab="ui" role="tab" aria-selected="true">界面与编辑器</button>
+          <button type="button" class="tab-btn" data-tab="accounts" role="tab" aria-selected="false">账号登录</button>
+          <button type="button" class="tab-btn" data-tab="proxy" role="tab" aria-selected="false">代理</button>
+          <button type="button" class="tab-btn" data-tab="advanced" role="tab" aria-selected="false">路径与高级</button>
         </div>
-        <div class="section">
-          <div class="section-head"><h2>编辑器字体</h2><span>editor.fontFamily</span></div>
-          <div class="options" id="opt-editor_font"></div>
-        </div>
-        <div class="section">
-          <div class="section-head"><h2>终端字体</h2><span>terminal.integrated.fontFamily</span></div>
-          <div class="options" id="opt-terminal_font"></div>
-        </div>
-        <div class="section">
-          <div class="section-head"><h2>刷题插件</h2><span>二选一</span></div>
-          <div class="options cols-2" id="opt-solver"></div>
-        </div>
-        <div class="section">
-          <div class="section-head"><h2>图标主题</h2><span>workbench.iconTheme</span></div>
-          <div class="options" id="opt-icon_theme"></div>
-        </div>
-        <div class="section">
-          <div class="section-head"><h2>界面语言</h2><span>--locale</span></div>
-          <div class="options cols-2" id="opt-locale"></div>
-        </div>
-        <div class="section">
-          <div class="section-head"><h2>C++ 语言服务器</h2><span>clangd</span></div>
-          <div class="options" id="opt-language_server"></div>
-        </div>
-        <div class="section">
-          <div class="section-head"><h2>clang-format 格式</h2><span>format.style</span></div>
-          <div class="options cols-2" id="opt-format_style"></div>
-        </div>
-        <div class="section">
-          <div class="section-head"><h2>安装与代理</h2><span>可选配置</span></div>
-          <div class="options">
-            <label>安装目录 <input id="cfg-root" type="text" value="%LOCALAPPDATA%/OI-Setup"></label>
-            <label>Edge 程序（留空使用系统 Edge） <input id="cfg-edge" type="text"></label>
-            <label>代理订阅地址 <input id="cfg-subscription" type="password"></label>
-            <label>代理本地 YAML <input id="cfg-local-yaml" type="text" value="assets/proxy/config.yaml"></label>
-            <label>代理测试网址 <input id="cfg-test-url" type="text" value="https://www.luogu.com.cn/"></label>
-            <label>洛谷用户名 <input id="cfg-luogu-user" type="text"></label>
-            <label>洛谷密码 <input id="cfg-luogu-password" type="password"></label>
-            <label>洛谷 TOTP 原始密钥 <input id="cfg-luogu-totp" type="password"></label>
-            <label>VJudge 用户名 <input id="cfg-vjudge-user" type="text"></label>
-            <label>VJudge 密码 <input id="cfg-vjudge-password" type="password"></label>
+
+        <div class="tab-panel active" data-panel="ui" role="tabpanel">
+          <div class="section">
+            <div class="section-head"><h2>颜色主题</h2><span>workbench.colorTheme</span></div>
+            <div class="options cols-2" id="opt-theme"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>编辑器字体</h2><span>editor.fontFamily</span></div>
+            <div class="options" id="opt-editor_font"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>终端字体</h2><span>terminal.integrated.fontFamily</span></div>
+            <div class="options" id="opt-terminal_font"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>字体加粗</h2><span>editor.fontWeight</span></div>
+            <div class="options cols-2" id="opt-bold_font"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>刷题插件</h2><span>二选一</span></div>
+            <div class="options cols-2" id="opt-solver"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>图标主题</h2><span>workbench.iconTheme</span></div>
+            <div class="options" id="opt-icon_theme"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>界面语言</h2><span>--locale</span></div>
+            <div class="options cols-2" id="opt-locale"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>C++ 语言标准</h2><span>C_Cpp.default.cppStandard</span></div>
+            <div class="options cols-2" id="opt-cpp_standard"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>C++ 语言服务器</h2><span>clangd</span></div>
+            <div class="options" id="opt-language_server"></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>clang-format 格式</h2><span>format.style</span></div>
+            <div class="options cols-2" id="opt-format_style"></div>
           </div>
         </div>
+
+        <div class="tab-panel" data-panel="accounts" role="tabpanel">
+          <div class="section">
+            <div class="section-head"><h2>洛谷登录</h2><span>luogu</span></div>
+            <div class="fields">
+              <div class="fields cols-2">
+                <label>用户名（用户名 / 手机 / 邮箱）<input id="cfg-luogu-user" type="text" autocomplete="off"></label>
+                <label>UID<span class="field-note">建议填写，用于核对实际账号</span><input id="cfg-luogu-uid" type="text" autocomplete="off"></label>
+                <label>密码<input id="cfg-luogu-password" type="password" autocomplete="off"></label>
+                <label>TOTP 原始密钥或 otpauth 地址<span class="field-note">不是临时六位验证码</span><input id="cfg-luogu-totp" type="password" autocomplete="off"></label>
+                <label>登录等待超时（秒）<input id="cfg-luogu-timeout" type="number" min="30" step="10"></label>
+              </div>
+              <details class="adv">
+                <summary>高级：登录地址、允许来源与页面选择器</summary>
+                <div class="fields">
+                  <div class="fields cols-2">
+                    <label>登录页 URL<input id="cfg-luogu-login" type="text"></label>
+                    <label>主页 URL<input id="cfg-luogu-home" type="text"></label>
+                  </div>
+                  <label>允许的 origin（每行一个，含协议）<textarea id="cfg-luogu-origins" rows="3"></textarea></label>
+                  <label>CSS 选择器覆盖（JSON 对象，可留空）<textarea id="cfg-luogu-selectors" rows="3" spellcheck="false"></textarea></label>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>VJudge 登录</h2><span>vjudge</span></div>
+            <div class="fields">
+              <div class="fields cols-2">
+                <label>用户名<input id="cfg-vjudge-user" type="text" autocomplete="off"></label>
+                <label>密码<input id="cfg-vjudge-password" type="password" autocomplete="off"></label>
+                <label>登录等待超时（秒）<input id="cfg-vjudge-timeout" type="number" min="30" step="10"></label>
+              </div>
+              <details class="adv">
+                <summary>高级：登录地址、允许来源与页面选择器</summary>
+                <div class="fields">
+                  <div class="fields cols-2">
+                    <label>登录页 URL<input id="cfg-vjudge-login" type="text"></label>
+                    <label>主页 URL<input id="cfg-vjudge-home" type="text"></label>
+                  </div>
+                  <label>允许的 origin（每行一个，含协议）<textarea id="cfg-vjudge-origins" rows="3"></textarea></label>
+                  <label>CSS 选择器覆盖（JSON 对象，可留空）<textarea id="cfg-vjudge-selectors" rows="3" spellcheck="false"></textarea></label>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="proxy" role="tabpanel">
+          <div class="section">
+            <div class="section-head"><h2>代理与订阅</h2><span>proxy</span></div>
+            <div class="fields">
+              <div class="fields cols-2">
+                <label>本地 YAML 路径<input id="cfg-local-yaml" type="text"></label>
+                <label>FlClash 数据目录<input id="cfg-flclash-data" type="text"></label>
+                <label>混合代理端口<input id="cfg-mixed-port" type="number" min="1" max="65535"></label>
+                <label>订阅地址<span class="field-note">仅 refresh 时联网使用</span><input id="cfg-subscription" type="password" autocomplete="off"></label>
+              </div>
+              <label>代理测试网址<input id="cfg-test-url" type="text"></label>
+              <label class="check"><input id="cfg-test-connectivity" type="checkbox"> 启动后联网测试代理连通性（断网安装可关闭，仅核对 TUN、网卡与路由）</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="advanced" role="tabpanel">
+          <div class="section">
+            <div class="section-head"><h2>安装位置</h2><span>root / profile</span></div>
+            <div class="fields">
+              <label>安装目录<input id="cfg-root" type="text"></label>
+              <div class="fields cols-2">
+                <label>profile 文件<input id="cfg-profile" type="text"></label>
+                <label>资源清单文件<input id="cfg-resources-manifest" type="text"></label>
+              </div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h2>浏览器</h2><span>browser</span></div>
+            <div class="fields cols-2">
+              <label>Edge 程序路径<span class="field-note">留空使用系统 Edge</span><input id="cfg-edge" type="text"></label>
+              <label>Companion 监听端口<input id="cfg-companion-port" type="number" min="1" max="65535"></label>
+            </div>
+          </div>
+        </div>
+
         <div class="toolbar">
-          <button class="btn primary" id="btn-copy-ui">复制 ui 配置</button>
-          <button class="btn" id="btn-copy-all">复制完整 config.json</button>
-          <button class="btn" id="btn-download">下载 config.json</button>
-          <button class="btn" id="btn-reset">恢复默认</button>
+          <button type="button" class="btn primary" id="btn-copy-ui">复制 ui 配置</button>
+          <button type="button" class="btn" id="btn-copy-all">复制完整 config.json</button>
+          <button type="button" class="btn" id="btn-download">下载 config.json</button>
+          <button type="button" class="btn" id="btn-reset">恢复默认</button>
         </div>
       </div>
 
       <div class="panel output-wrap">
         <div class="output-head">
           <h2>生成的 config.json</h2>
-          <span>可直接下载或复制</span>
+          <span>随所有输入实时更新</span>
         </div>
         <textarea class="json" id="json-out" spellcheck="false" aria-label="生成的配置"></textarea>
-        <p class="hint">提示：首次使用请再运行 <code>configure</code> 填写洛谷账号、TOTP 原始密钥与代理订阅，或手动编辑下载后的文件。下载的文件不含任何凭据。</p>
+        <p class="hint">提示：留空的地址、路径或数组会回退为默认值；非法 JSON 选择器会按 <code>{}</code> 输出。若填写了账号、密码、TOTP 或订阅地址，下载的 <code>config.json</code> 含敏感信息，请妥善保管。</p>
       </div>
     </div>
   </div>
@@ -324,6 +426,7 @@
     "light":        {label:"Light+",        dark:false, colors:{bg:"#ffffff", editor:"#ffffff", sidebar:"#f3f3f3", activity:"#f3f3f3", tab:"#ececec", border:"#dcdcdc", fg:"#000000", muted:"#6e6e6e", accent:"#0451a5", kw:"#0000ff", str:"#a31515", num:"#098658", fn:"#795e26", type:"#267f99", cm:"#008000", termBg:"#ffffff", termFg:"#000000"}},
     "dark":         {label:"Dark+",         dark:true,  colors:{bg:"#1e1e1e", editor:"#1e1e1e", sidebar:"#252526", activity:"#333333", tab:"#2d2d2d", border:"#3c3c3c", fg:"#d4d4d4", muted:"#8a8a8a", accent:"#007acc", kw:"#569cd6", str:"#ce9178", num:"#b5cea8", fn:"#dcdcaa", type:"#4ec9b0", cm:"#6a9955", termBg:"#1e1e1e", termFg:"#d4d4d4"}},
     "after-dark":   {label:"After Dark",    dark:true,  colors:{bg:"#1c2027", editor:"#1c2027", sidebar:"#151922", activity:"#11151d", tab:"#151922", border:"#2a3140", fg:"#d6dbe5", muted:"#7f8ba3", accent:"#e5a04c", kw:"#e58c5a", str:"#9ccf7a", num:"#d19a66", fn:"#e5c07b", type:"#61afef", cm:"#6b7a90", termBg:"#131720", termFg:"#d6dbe5"}},
+    "tokyo-night":  {label:"Tokyo Night",   dark:true,  colors:{bg:"#1a1b26", editor:"#1a1b26", sidebar:"#16161e", activity:"#16161e", tab:"#16161e", border:"#292e42", fg:"#c0caf5", muted:"#787c99", accent:"#7aa2f7", kw:"#bb9af7", str:"#9ece6a", num:"#ff9e64", fn:"#7aa2f7", type:"#2ac3de", cm:"#565f89", termBg:"#16161e", termFg:"#c0caf5"}},
     "github-light": {label:"GitHub Light",  dark:false, colors:{bg:"#ffffff", editor:"#ffffff", sidebar:"#f6f8fa", activity:"#f6f8fa", tab:"#f6f8fa", border:"#d0d7de", fg:"#1f2328", muted:"#656d76", accent:"#0969da", kw:"#cf222e", str:"#0a3069", num:"#0550ae", fn:"#8250df", type:"#953800", cm:"#6e7781", termBg:"#f6f8fa", termFg:"#1f2328"}},
     "github-dark":  {label:"GitHub Dark",   dark:true,  colors:{bg:"#0d1117", editor:"#0d1117", sidebar:"#161b22", activity:"#010409", tab:"#010409", border:"#30363d", fg:"#c9d1d9", muted:"#8b949e", accent:"#58a6ff", kw:"#ff7b72", str:"#a5d6ff", num:"#79c0ff", fn:"#d2a8ff", type:"#ffa657", cm:"#8b949e", termBg:"#161b22", termFg:"#c9d1d9"}}
   };
@@ -351,7 +454,7 @@
   };
 
   var LANGUAGE_SERVERS = {
-    "clangd": {label:"clangd", sub:"支持万能头文件与 C++23"}
+    "clangd": {label:"clangd", sub:"支持万能头文件解析"}
   };
 
   var FORMAT_STYLES = {
@@ -365,71 +468,186 @@
     "file": {label:"遵循 .clang-format", sub:"优先读取项目配置"}
   };
 
+  var CPP_STANDARDS = {
+    "c++23": {label:"C++23", sub:"默认标准"},
+    "c++20": {label:"C++20", sub:"C++20 标准"},
+    "c++17": {label:"C++17", sub:"C++17 标准"},
+    "c++14": {label:"C++14", sub:"C++14 标准"},
+    "c++11": {label:"C++11", sub:"C++11 标准"}
+  };
+
+  var BOLD_FONTS = {
+    "true":  {label:"加粗", sub:"editor.fontWeight = bold（默认）"},
+    "false": {label:"不加粗", sub:"editor.fontWeight = normal"}
+  };
+
   var DEFAULTS = {
     theme:"after-dark",
     editor_font:"sf-mono",
     terminal_font:"nerd-font",
+    bold_font:"true",
     solver:"cph-ng",
     icon_theme:"atom-material",
     locale:"zh-cn",
+    cpp_standard:"c++23",
     language_server:"clangd",
     format_style:"webkit"
   };
 
+  var BASE = {
+    root: "%LOCALAPPDATA%/OI-Setup",
+    profile: "profile.code-profile",
+    resources_manifest: "resources.lock.json",
+    browser: { edge_executable: "", companion_port: 27121 },
+    luogu: {
+      username: "", uid: "", password: "", totp_secret: "",
+      login_url: "https://www.luogu.com.cn/auth/login",
+      home_url: "https://www.luogu.com.cn/",
+      allowed_origins: ["https://www.luogu.com.cn", "https://www.luogu.com"],
+      timeout_seconds: 300,
+      selectors: {}
+    },
+    vjudge: {
+      username: "", password: "",
+      login_url: "https://vjudge.net/",
+      home_url: "https://vjudge.net/",
+      allowed_origins: ["https://vjudge.net", "https://cn.vjudge.net"],
+      timeout_seconds: 300,
+      selectors: {}
+    },
+    proxy: {
+      local_yaml: "assets/proxy/config.yaml",
+      subscription_url: "",
+      flclash_data: "%APPDATA%/com.follow/clash",
+      mixed_port: 17890,
+      test_connectivity: true,
+      test_url: "https://www.luogu.com.cn/"
+    }
+  };
+
   var state = Object.assign({}, DEFAULTS);
 
+  function textField(id){
+    var el = document.getElementById(id);
+    return el ? el.value : "";
+  }
+  function trimmed(id, fallback){
+    var v = textField(id).trim();
+    return v || fallback;
+  }
+  function numberField(id, fallback){
+    var n = parseInt(textField(id).trim(), 10);
+    return isNaN(n) ? fallback : n;
+  }
+  function linesField(id){
+    return textField(id).split(/[\n,]+/).map(function(s){ return s.trim(); }).filter(function(s){ return !!s; });
+  }
+  function objectField(id, fallback){
+    var raw = textField(id).trim();
+    if (!raw) return fallback;
+    try {
+      var value = JSON.parse(raw);
+      return (value && typeof value === "object" && !Array.isArray(value)) ? value : fallback;
+    } catch(e) {
+      return fallback;
+    }
+  }
+  function checkboxField(id, fallback){
+    var el = document.getElementById(id);
+    return el ? el.checked : fallback;
+  }
+
   function buildConfig(){
-    var value = function(id){ var el=document.getElementById(id); return el ? el.value : ""; };
+    var ui = {};
+    Object.keys(DEFAULTS).forEach(function(key){
+      ui[key] = key === "bold_font" ? state[key] === "true" : state[key];
+    });
+    var luoguOrigins = linesField("cfg-luogu-origins");
+    var vjudgeOrigins = linesField("cfg-vjudge-origins");
     return {
-      root: value("cfg-root") || "%LOCALAPPDATA%/OI-Setup",
-      profile: "profile.code-profile",
-      resources_manifest: "resources.lock.json",
-      browser: { edge_executable: value("cfg-edge"), companion_port: 27121 },
-      ui: {
-        theme: state.theme,
-        editor_font: state.editor_font,
-        terminal_font: state.terminal_font,
-        solver: state.solver,
-        icon_theme: state.icon_theme,
-        locale: state.locale,
-        language_server: state.language_server,
-        format_style: state.format_style
+      root: trimmed("cfg-root", BASE.root),
+      profile: trimmed("cfg-profile", BASE.profile),
+      resources_manifest: trimmed("cfg-resources-manifest", BASE.resources_manifest),
+      browser: {
+        edge_executable: textField("cfg-edge").trim(),
+        companion_port: numberField("cfg-companion-port", BASE.browser.companion_port)
       },
+      ui: ui,
       luogu: {
-        username: value("cfg-luogu-user"),
-        uid: "",
-        password: value("cfg-luogu-password"),
-        totp_secret: value("cfg-luogu-totp"),
-        login_url: "https://www.luogu.com.cn/auth/login",
-        home_url: "https://www.luogu.com.cn/",
-        allowed_origins: ["https://www.luogu.com.cn", "https://www.luogu.com"],
-        timeout_seconds: 300,
-        selectors: {}
+        username: textField("cfg-luogu-user").trim(),
+        uid: textField("cfg-luogu-uid").trim(),
+        password: textField("cfg-luogu-password"),
+        totp_secret: textField("cfg-luogu-totp").trim(),
+        login_url: trimmed("cfg-luogu-login", BASE.luogu.login_url),
+        home_url: trimmed("cfg-luogu-home", BASE.luogu.home_url),
+        allowed_origins: luoguOrigins.length ? luoguOrigins : BASE.luogu.allowed_origins.slice(),
+        timeout_seconds: numberField("cfg-luogu-timeout", BASE.luogu.timeout_seconds),
+        selectors: objectField("cfg-luogu-selectors", {})
       },
       vjudge: {
-        username: value("cfg-vjudge-user"),
-        password: value("cfg-vjudge-password"),
-        login_url: "https://vjudge.net/",
-        home_url: "https://vjudge.net/",
-        allowed_origins: ["https://vjudge.net", "https://cn.vjudge.net"],
-        timeout_seconds: 300,
-        selectors: {}
+        username: textField("cfg-vjudge-user").trim(),
+        password: textField("cfg-vjudge-password"),
+        login_url: trimmed("cfg-vjudge-login", BASE.vjudge.login_url),
+        home_url: trimmed("cfg-vjudge-home", BASE.vjudge.home_url),
+        allowed_origins: vjudgeOrigins.length ? vjudgeOrigins : BASE.vjudge.allowed_origins.slice(),
+        timeout_seconds: numberField("cfg-vjudge-timeout", BASE.vjudge.timeout_seconds),
+        selectors: objectField("cfg-vjudge-selectors", {})
       },
       proxy: {
-        local_yaml: value("cfg-local-yaml") || "assets/proxy/config.yaml",
-        subscription_url: value("cfg-subscription"),
-        flclash_data: "%APPDATA%/com.follow/clash",
-        mixed_port: 17890,
-        test_connectivity: true,
-        test_url: value("cfg-test-url") || "https://www.luogu.com.cn/"
+        local_yaml: trimmed("cfg-local-yaml", BASE.proxy.local_yaml),
+        subscription_url: textField("cfg-subscription").trim(),
+        flclash_data: trimmed("cfg-flclash-data", BASE.proxy.flclash_data),
+        mixed_port: numberField("cfg-mixed-port", BASE.proxy.mixed_port),
+        test_connectivity: checkboxField("cfg-test-connectivity", BASE.proxy.test_connectivity),
+        test_url: trimmed("cfg-test-url", BASE.proxy.test_url)
       }
     };
+  }
+
+  var FORM_DEFAULTS = {
+    "cfg-root": BASE.root,
+    "cfg-profile": BASE.profile,
+    "cfg-resources-manifest": BASE.resources_manifest,
+    "cfg-edge": BASE.browser.edge_executable,
+    "cfg-companion-port": BASE.browser.companion_port,
+    "cfg-luogu-user": BASE.luogu.username,
+    "cfg-luogu-uid": BASE.luogu.uid,
+    "cfg-luogu-password": BASE.luogu.password,
+    "cfg-luogu-totp": BASE.luogu.totp_secret,
+    "cfg-luogu-timeout": BASE.luogu.timeout_seconds,
+    "cfg-luogu-login": BASE.luogu.login_url,
+    "cfg-luogu-home": BASE.luogu.home_url,
+    "cfg-luogu-origins": BASE.luogu.allowed_origins.join("\n"),
+    "cfg-luogu-selectors": "{}",
+    "cfg-vjudge-user": BASE.vjudge.username,
+    "cfg-vjudge-password": BASE.vjudge.password,
+    "cfg-vjudge-timeout": BASE.vjudge.timeout_seconds,
+    "cfg-vjudge-login": BASE.vjudge.login_url,
+    "cfg-vjudge-home": BASE.vjudge.home_url,
+    "cfg-vjudge-origins": BASE.vjudge.allowed_origins.join("\n"),
+    "cfg-vjudge-selectors": "{}",
+    "cfg-local-yaml": BASE.proxy.local_yaml,
+    "cfg-subscription": BASE.proxy.subscription_url,
+    "cfg-flclash-data": BASE.proxy.flclash_data,
+    "cfg-mixed-port": BASE.proxy.mixed_port,
+    "cfg-test-url": BASE.proxy.test_url
+  };
+
+  function fillForm(){
+    Object.keys(FORM_DEFAULTS).forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.value = FORM_DEFAULTS[id];
+    });
+    var check = document.getElementById("cfg-test-connectivity");
+    if (check) check.checked = BASE.proxy.test_connectivity;
   }
 
   var els = {
     vscode: document.getElementById("vscode"),
     editor: document.getElementById("pv-editor"),
     termBody: document.getElementById("pv-term-body"),
+    stdNote: document.getElementById("pv-stdnote"),
+    lang: document.getElementById("pv-lang"),
     title: document.getElementById("pv-title"),
     explorer: document.getElementById("pv-explorer"),
     problems: document.getElementById("pv-problems"),
@@ -446,10 +664,10 @@
     "en":    {title:"main.cpp — OI Setup", explorer:"Explorer", problems:"Problems", output:"Output", terminal:"Terminal", lineCol:"Ln 6, Col 5", localeName:"English"}
   };
 
-  function makeOption(key, value, html, cls){
+  function makeOption(key, value, html){
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "option" + (cls ? " " + cls : "");
+    btn.className = "option";
     btn.dataset.key = key;
     btn.dataset.value = value;
     btn.innerHTML = html;
@@ -458,6 +676,16 @@
       render();
     });
     return btn;
+  }
+
+  function choiceCards(boxId, key, table){
+    var box = document.getElementById(boxId);
+    Object.keys(table).forEach(function(id){
+      var item = table[id];
+      box.appendChild(makeOption(key, id,
+        '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + item.label + '</span>' +
+        '<span class="sub">' + item.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
+    });
   }
 
   function buildOptions(){
@@ -476,7 +704,7 @@
       Object.keys(FONTS).forEach(function(id){
         var f = FONTS[id];
         box.appendChild(makeOption(key, id,
-          '<span class="font-sample" style="font-family:' + f.stack.replace(/"/g,"&quot;") + '">Aa 42</span>' +
+          '<span class="font-sample" style="font-family:' + f.stack.replace(/"/g, "&quot;") + '">Aa 42</span>' +
           '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + f.label + '</span>' +
           '<span class="sub">' + f.note + '</span></span>'));
       });
@@ -484,35 +712,13 @@
     fontOption("editor_font");
     fontOption("terminal_font");
 
-    var solverBox = document.getElementById("opt-solver");
-    Object.keys(SOLVERS).forEach(function(id){
-      var s = SOLVERS[id];
-      solverBox.appendChild(makeOption("solver", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
-    });
-
-    var iconBox = document.getElementById("opt-icon_theme");
-    Object.keys(ICONS).forEach(function(id){
-      var s = ICONS[id];
-      iconBox.appendChild(makeOption("icon_theme", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
-    });
-
-    var localeBox = document.getElementById("opt-locale");
-    Object.keys(LOCALES).forEach(function(id){
-      var s = LOCALES[id];
-      localeBox.appendChild(makeOption("locale", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
-    });
-
-    var serverBox = document.getElementById("opt-language_server");
-    Object.keys(LANGUAGE_SERVERS).forEach(function(id){
-      var s = LANGUAGE_SERVERS[id];
-      serverBox.appendChild(makeOption("language_server", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
-    });
-
-    var formatBox = document.getElementById("opt-format_style");
-    Object.keys(FORMAT_STYLES).forEach(function(id){
-      var s = FORMAT_STYLES[id];
-      formatBox.appendChild(makeOption("format_style", id, '<span style="min-width:0;display:flex;flex-direction:column;"><span class="name">' + s.label + '</span><span class="sub">' + s.sub + '</span></span><span class="radio-dot" style="margin-left:auto;"></span>'));
-    });
+    choiceCards("opt-bold_font", "bold_font", BOLD_FONTS);
+    choiceCards("opt-solver", "solver", SOLVERS);
+    choiceCards("opt-icon_theme", "icon_theme", ICONS);
+    choiceCards("opt-locale", "locale", LOCALES);
+    choiceCards("opt-cpp_standard", "cpp_standard", CPP_STANDARDS);
+    choiceCards("opt-language_server", "language_server", LANGUAGE_SERVERS);
+    choiceCards("opt-format_style", "format_style", FORMAT_STYLES);
   }
 
   function setVars(el, c){
@@ -530,7 +736,13 @@
     setVars(els.vscode, c);
     els.vscode.dataset.icons = state.icon_theme;
     els.editor.style.fontFamily = FONTS[state.editor_font].stack;
+    els.editor.style.fontWeight = state.bold_font === "true" ? "bold" : "normal";
     els.termBody.style.fontFamily = FONTS[state.terminal_font].stack;
+
+    var std = state.cpp_standard;
+    els.lang.textContent = std.toUpperCase();
+    els.stdNote.textContent = "// " + std.toUpperCase() + " · -O2 -std=" + std + " -Wall";
+    els.termBody.textContent = "> g++ -std=" + std + " -O2 main.cpp -o main\n> .\\main\n42";
 
     var lab = LABELS[state.locale];
     els.title.textContent = lab.title;
@@ -542,8 +754,9 @@
     els.status.textContent = lab.lineCol;
 
     document.querySelectorAll(".option").forEach(function(btn){
-      btn.classList.toggle("active", state[btn.dataset.key] === btn.dataset.value);
-      btn.setAttribute("aria-pressed", state[btn.dataset.key] === btn.dataset.value ? "true" : "false");
+      var active = state[btn.dataset.key] === btn.dataset.value;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
 
     els.json.value = JSON.stringify(buildConfig(), null, 2);
@@ -600,19 +813,31 @@
   document.getElementById("btn-download").addEventListener("click", downloadConfig);
   document.getElementById("btn-reset").addEventListener("click", function(){
     state = Object.assign({}, DEFAULTS);
-    ["cfg-root","cfg-edge","cfg-subscription","cfg-local-yaml","cfg-test-url","cfg-luogu-user","cfg-luogu-password","cfg-luogu-totp","cfg-vjudge-user","cfg-vjudge-password"].forEach(function(id){
-      var el=document.getElementById(id); if(el) el.value = id === "cfg-root" ? "%LOCALAPPDATA%/OI-Setup" : id === "cfg-local-yaml" ? "assets/proxy/config.yaml" : id === "cfg-test-url" ? "https://www.luogu.com.cn/" : "";
-    });
+    fillForm();
     render();
     toast("已恢复默认配置");
   });
 
-  ["cfg-root","cfg-edge","cfg-subscription","cfg-local-yaml","cfg-test-url","cfg-luogu-user","cfg-luogu-password","cfg-luogu-totp","cfg-vjudge-user","cfg-vjudge-password"].forEach(function(id){
-    var el=document.getElementById(id);
-    if(el) el.addEventListener("input", render);
+  document.querySelectorAll(".controls input, .controls textarea").forEach(function(el){
+    el.addEventListener("input", render);
+    el.addEventListener("change", render);
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".tab-btn").forEach(function(other){
+        var active = other === btn;
+        other.classList.toggle("active", active);
+        other.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach(function(panel){
+        panel.classList.toggle("active", panel.dataset.panel === btn.dataset.tab);
+      });
+    });
   });
 
   buildOptions();
+  fillForm();
   render();
 })();
 </script>
