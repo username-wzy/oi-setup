@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib'))
 
-from common import SetupError
+from common import SetupError, missing_resources_from_manifest
 from environment import UI_CHOICES, extensions_for, ui_options
 
 
@@ -17,6 +17,18 @@ def example_config():
 
 
 class ConfigOptionsTests(unittest.TestCase):
+    def test_missing_resources_reported_by_manifest_key(self):
+        manifest = {'resources': {
+            'vscode_windows': {'path': 'assets/windows/absent-vscode.zip', 'sha256': '0'},
+        }}
+
+        missing = missing_resources_from_manifest(manifest, ['vscode_windows', 'gcc_windows'])
+
+        self.assertEqual(missing, [
+            'vscode_windows: file missing',
+            'gcc_windows: not prepared',
+        ])
+
     def test_default_config_selects_clangd_and_webkit(self):
         config = example_config()
         options = ui_options(config)

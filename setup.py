@@ -171,6 +171,43 @@ def run_prepare_update():
     return True
 
 
+def run_prepare_repair():
+    print('开始联网下载缺失的本地资源（按固定清单，不查询新版本）...', flush=True)
+    code = subprocess.run([sys.executable, str(BASE/'prepare.py'), '--repair'], cwd=str(BASE)).returncode
+    if code != 0:
+        print('部分资源下载失败；未完成的项目仍需联网修复。', flush=True)
+        return False
+    print('本地资源缺失项已补齐。', flush=True)
+    return True
+
+
+def missing_resource_details(config):
+    manifest = read_json(BASE/config.get('resources_manifest', 'resources.lock.json'))
+    return missing_resources_from_manifest(manifest, required(config))
+
+
+def offer_missing_resources(config):
+    missing = missing_resource_details(config)
+    if not missing:
+        return True
+    print('\n检测到轻量脚本包缺少以下本地资源：')
+    for detail in missing:
+        print('  - ' + detail)
+    answer = input('是否联网按固定清单下载缺失资源？[y/N]：').strip().lower()
+    if answer not in ('y', 'yes', '是'):
+        print('已跳过资源下载，安装时仍会拒绝使用缺失资源。', flush=True)
+        return False
+    if not run_prepare_repair():
+        return False
+    remaining = missing_resource_details(config)
+    if remaining:
+        print('仍有资源未补齐：')
+        for detail in remaining:
+            print('  - ' + detail)
+        return False
+    return True
+
+
 def offer_update():
     """Online check; only prompt when newer versions exist. Failure/no update means no download."""
     print('\n正在检查软件更新（仅查询版本，不下载）...', flush=True)
@@ -195,6 +232,20 @@ def update_command(config):
     """Explicit update command from an unpacked package (never runs from installed control copy)."""
     if not (BASE/'prepare.py').is_file():
         raise SetupError('Update needs the unpacked package; run setup-windows.ps1 -Action update there')
+    missing = missing_resource_details(config)
+    if missing:
+        print('\n检测到缺失的本地资源：')
+        for detail in missing:
+            print('  - ' + detail)
+        answer = input('是否联网按固定清单下载缺失资源？[y/N]：').strip().lower()
+        if answer not in ('y', 'yes', '是'):
+            return {'updated': False, 'missing': missing}
+        if not run_prepare_repair():
+            raise SetupError('Missing resources could not be repaired; inspect the messages above')
+        missing = missing_resource_details(config)
+        if missing:
+            raise SetupError('Missing resources remain after repair:\n' + '\n'.join(missing))
+        print('缺失资源已补齐。')
     try:
         updates = check_for_updates()
     except Exception:
@@ -296,6 +347,7 @@ def main():
     if any(k not in tasks for k in selected):
         raise SetupError('Unknown install step')
     if args.command == 'install' and not args.steps:
+        offer_missing_resources(config)
         offer_update()
     print('检查本地安装资源；不会隐式下载缺失项。', flush=True)
     check(config)

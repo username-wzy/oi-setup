@@ -143,7 +143,21 @@ def safe_extract(archive, destination, strip_root=False):
 
 def resources(config, names):
     manifest = read_json(BASE / config.get('resources_manifest', 'resources.lock.json'))
-    missing, result = [], {}
+    missing, result = missing_resources_from_manifest(manifest, names), {}
+    for name in names:
+        entry = manifest.get('resources', {}).get(name)
+        if not entry:
+            continue
+        path = local_path(entry['path'])
+        if path.is_file() and sha256(path) == entry['sha256']:
+            result[name] = path
+    if missing:
+        raise SetupError('Local resources unavailable (no download attempted):\n' + '\n'.join(missing))
+    return result
+
+
+def missing_resources_from_manifest(manifest, names):
+    missing = []
     for name in names:
         entry = manifest.get('resources', {}).get(name)
         if not entry:
@@ -154,11 +168,7 @@ def resources(config, names):
             missing.append(name + ': file missing')
         elif sha256(path) != entry['sha256']:
             missing.append(name + ': SHA-256 mismatch')
-        else:
-            result[name] = path
-    if missing:
-        raise SetupError('Local resources unavailable (no download attempted):\n' + '\n'.join(missing))
-    return result
+    return missing
 
 
 def lock_private(path):
